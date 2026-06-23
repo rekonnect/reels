@@ -4,599 +4,304 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hypocrisy Factory</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎭</text></svg>">
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Segoe UI', sans-serif; background: #0a0a0a; color: #eee; min-height: 100vh; }
-
-header { background: #111; padding: 14px 24px; border-bottom: 2px solid #e94560;
-         display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
-header h1 { font-size: 18px; color: #e94560; font-weight: 700; }
-#api-status { margin-left: auto; font-size: 12px; color: #888; }
-
-.container { max-width: 960px; margin: 0 auto; padding: 20px 16px; }
-
-.card { background: #161616; border: 1px solid #2a2a2a; border-radius: 12px;
-        padding: 20px; margin-bottom: 16px; }
-.card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-.num { background: #e94560; color: #fff; width: 26px; height: 26px; border-radius: 50%;
-       display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
-.card-title { font-size: 15px; font-weight: 600; }
-
-.tip { background: #0d1b2a; border: 1px solid #1e3a5f; border-radius: 8px;
-       padding: 10px 14px; font-size: 13px; color: #7eb3ff; margin-bottom: 14px; }
-
-input[type=text], input[type=url], textarea, select {
-  width: 100%; background: #0f0f0f; border: 1px solid #333; border-radius: 8px;
-  padding: 10px 14px; color: #eee; font-size: 14px; outline: none;
-  transition: border-color .2s; font-family: inherit;
-}
-input:focus, textarea:focus, select:focus { border-color: #e94560; }
-textarea { resize: vertical; min-height: 60px; }
-
-.row { display: flex; gap: 8px; margin-bottom: 8px; }
-.row > * { flex: 1; }
-.row button { flex: 0 0 auto; }
-
-button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 18px;
-         font-size: 13px; font-weight: 600; transition: all .2s; white-space: nowrap; }
-.btn-red  { background: #e94560; color: #fff; }
-.btn-red:hover { background: #c73652; }
-.btn-gray { background: #2a2a2a; color: #ccc; }
-.btn-gray:hover { background: #333; }
-.btn-green { background: #1a7a3c; color: #fff; }
-.btn-green:hover { background: #218838; }
-button:disabled { opacity: .4; cursor: not-allowed; }
-
-.label { font-size: 11px; color: #888; text-transform: uppercase;
-         letter-spacing: .8px; margin-bottom: 6px; }
-
-/* Video slots */
-.video-slot { background: #0f0f0f; border: 1px solid #2a2a2a; border-radius: 10px;
-              padding: 14px; margin-bottom: 10px; }
-.video-slot.loaded { border-color: #1a5c2e; }
-.slot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.slot-label { font-size: 13px; font-weight: 600; }
-.slot-label.then { color: #ff6b6b; }
-.slot-label.now  { color: #4ecdc4; }
-.slot-info { font-size: 12px; color: #888; }
-.slot-info.ok { color: #5dbb6f; }
-
-/* Sentence list */
-.sent-list { max-height: 280px; overflow-y: auto; margin-top: 8px; }
-.sent { display: flex; gap: 10px; padding: 8px 10px; border-radius: 6px;
-        cursor: pointer; border: 1px solid transparent; margin-bottom: 2px; }
-.sent:hover { background: #1e1e1e; border-color: #333; }
-.sent.sel { background: #1a0a10; border-color: #e94560; }
-.sent .ts { color: #e94560; font-size: 11px; font-family: monospace;
-            flex-shrink: 0; margin-top: 2px; min-width: 44px; }
-.sent .txt { font-size: 13px; color: #ccc; line-height: 1.5; }
-.sent.sel .txt { color: #fff; }
-
-/* Selected display */
-.selected-box { background: #1a0a10; border: 1px solid #e94560; border-radius: 8px;
-                padding: 12px; margin-bottom: 12px; display: none; }
-.selected-box .txt { font-size: 14px; color: #fff; line-height: 1.6; }
-.selected-box .meta { font-size: 11px; color: #e94560; margin-top: 6px; }
-
-/* Contradiction cards */
-.contra-card { background: #0f1a0f; border: 1px solid #1e5c30; border-radius: 10px;
-               padding: 14px; margin-bottom: 10px; }
-.contra-card .score { background: #e94560; color: #fff; padding: 2px 10px;
-                      border-radius: 10px; font-size: 12px; font-weight: 700; }
-.contra-card .body { font-size: 13px; color: #ddd; margin: 10px 0; line-height: 1.6; }
-.contra-card .source { font-size: 11px; color: #888; }
-
-/* Reel preview */
-.reel-box { background: #0f0f0f; border: 1px solid #333; border-radius: 10px;
-            padding: 16px; text-align: center; }
-.reel-box video { max-width: 280px; border-radius: 8px; margin-bottom: 12px; display: block; margin: 0 auto 12px; }
-
-/* Status */
-.status { padding: 10px 14px; border-radius: 8px; font-size: 13px;
-          margin-top: 10px; line-height: 1.6; display: none; }
-.status.ok   { background: #0d2b14; color: #5dbb6f; border: 1px solid #1e5c30; display: block; }
-.status.err  { background: #2b0d0d; color: #e05252; border: 1px solid #5c1e1e; display: block; }
-.status.info { background: #0d1b2a; color: #7eb3ff; border: 1px solid #1e3a5f; display: block; }
-
-.spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid #555;
-           border-top-color: #e94560; border-radius: 50%; animation: spin .7s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: #111; }
-::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
-
-.divider { text-align: center; color: #444; font-size: 20px; margin: 4px 0; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#0a0a0a;color:#eee;min-height:100vh}
+header{background:#111;padding:14px 24px;border-bottom:2px solid #e94560;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+header h1{font-size:18px;color:#e94560;font-weight:700}
+#api-status{margin-left:auto;font-size:12px;color:#888}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px}
+.card{background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:20px;margin-bottom:16px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.num{background:#e94560;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;flex-shrink:0}
+.tip{background:#0d1b2a;border:1px solid #1e3a5f;border-radius:8px;padding:10px 14px;font-size:13px;color:#7eb3ff;margin-bottom:12px;line-height:1.6}
+.search-row{display:flex;gap:8px}
+input[type=text]{flex:1;background:#0f0f0f;border:2px solid #333;border-radius:10px;padding:12px 16px;color:#eee;font-size:14px;outline:none;transition:border-color .2s}
+input[type=text]:focus{border-color:#e94560}
+input[type=text]::placeholder{color:#555}
+button{cursor:pointer;border:none;border-radius:8px;padding:10px 18px;font-size:13px;font-weight:600;transition:all .2s;white-space:nowrap}
+.btn-red{background:#e94560;color:#fff;padding:12px 22px;font-size:14px}
+.btn-red:hover{background:#c73652}
+.btn-gray{background:#2a2a2a;color:#ccc}
+.btn-gray:hover{background:#333}
+.btn-green{background:#1a7a3c;color:#fff}
+.btn-green:hover{background:#218838}
+button:disabled{opacity:.35;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:12px}
+.vcard{background:#0f0f0f;border:2px solid #2a2a2a;border-radius:10px;overflow:hidden;cursor:pointer;transition:all .2s;position:relative}
+.vcard:hover{border-color:#555;transform:translateY(-2px)}
+.vcard.busy{opacity:.6;pointer-events:none}
+.vcard img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#1a1a1a;display:block}
+.vcard-body{padding:8px 10px}
+.vcard-title{font-size:12px;font-weight:600;line-height:1.4;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vcard-meta{font-size:11px;color:#777;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.tag{padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700}
+.tag-news{background:#1a3a1a;color:#5dbb6f}
+.tag-short{background:#1a1a3a;color:#8888ee}
+.loading-bar{position:absolute;bottom:0;left:0;height:3px;background:#e94560;animation:lb 1.5s ease-in-out infinite}
+@keyframes lb{0%{width:0;left:0}50%{width:60%;left:20%}100%{width:0;left:100%}}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.col-header{padding:8px 12px;border-radius:8px 8px 0 0;font-size:12px;font-weight:700}
+.col-then{background:#2a0808;color:#ff6666;border:1px solid #aa2222;border-bottom:none}
+.col-now{background:#08082a;color:#6699ff;border:1px solid #2222aa;border-bottom:none}
+.col-title{font-size:10px;color:#888;padding:4px 12px;background:#0f0f0f;border-left:1px solid #333;border-right:1px solid #333;min-height:22px;font-style:italic}
+.sent-list{max-height:340px;overflow-y:auto;border:1px solid #333;border-top:none;border-radius:0 0 8px 8px;background:#0a0a0a}
+.sent{display:flex;gap:8px;padding:8px 10px;cursor:pointer;border-bottom:1px solid #111;transition:background .1s}
+.sent:hover{background:#1a1a1a}
+.sent.picked-a{background:#1a0808;border-left:3px solid #ff4444}
+.sent.picked-b{background:#08081a;border-left:3px solid #4466ff}
+.sent .ts{color:#888;font-size:10px;font-family:monospace;flex-shrink:0;min-width:38px;padding-top:2px}
+.sent .tx{font-size:12px;color:#ccc;line-height:1.5}
+.empty{padding:20px;color:#555;font-size:12px;text-align:center}
+.picked-display{border-radius:6px;padding:8px 12px;margin-top:6px;font-size:12px;line-height:1.5;display:none}
+.picked-a-display{background:#1a0808;border:1px solid #aa2222;color:#ffaaaa}
+.picked-b-display{background:#08081a;border:1px solid #2222aa;color:#aaaaff}
+.status{padding:10px 14px;border-radius:8px;font-size:13px;margin-top:10px;line-height:1.6;display:none;white-space:pre-wrap}
+.ok{background:#0d2b14;color:#5dbb6f;border:1px solid #1e5c30;display:block}
+.err{background:#2b0d0d;color:#e05252;border:1px solid #5c1e1e;display:block}
+.info{background:#0d1b2a;color:#7eb3ff;border:1px solid #1e3a5f;display:block}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #555;border-top-color:#e94560;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.reel-wrap{text-align:center}
+.reel-wrap video{max-width:300px;border-radius:8px;display:block;margin:0 auto 10px}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:#111}
+::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
 </style>
 </head>
 <body>
 <header>
-  <span>🎭</span>
-  <h1>Hypocrisy Factory</h1>
-  <span style="color:#888;font-size:13px;">Admin Dashboard</span>
+  <span>🎭</span><h1>Hypocrisy Factory</h1>
+  <span style="color:#888;font-size:13px">Investigative Video Editor</span>
   <span id="api-status">⚪ connecting...</span>
 </header>
-
-<div class="container">
-
-<!-- ═══════════════════════════════════════════════════════
-     STEP 1 — NAME + TWO VIDEOS
-═══════════════════════════════════════════════════════ -->
+<div class="wrap">
 <div class="card">
-  <div class="card-header">
-    <div class="num">1</div>
-    <div class="card-title">Who are you exposing? Add two videos from different time periods.</div>
-  </div>
-
+  <h2><div class="num">1</div> Search — type keywords like YouTube</h2>
   <div class="tip">
-    🎯 <strong>The Mehdi/Bwala method:</strong>
-    You need <strong>Video A</strong> (what they said THEN) and
-    <strong>Video B</strong> (what they say NOW).
-    The system finds the exact contradictory sentences and cuts the clips automatically.
+    Type naturally. Examples:<br>
+    &bull; <b>Daniel Bwala Tinubu election stolen mandate</b><br>
+    &bull; <b>Reno Omokori Tinubu drug lord Chicago</b><br>
+    &bull; <b>Femi Fani-Kayode APC evil corrupt monster</b><br>
+    <b>First click on a video → THEN column. Second click → NOW column.</b>
   </div>
-
-  <div style="margin-bottom:12px;">
-    <div class="label">Politician / Celebrity Name</div>
-    <input type="text" id="entity-name"
-      placeholder="e.g. Femi Fani-Kayode, Bola Tinubu, Nyesom Wike..."
-      oninput="onNameChange()" />
+  <div class="search-row">
+    <input type="text" id="q" placeholder="Type keywords..." onkeydown="if(event.key==='Enter')doSearch()"/>
+    <button class="btn-red" onclick="doSearch()" id="sbtn">🔍 Search</button>
   </div>
-
-  <!-- THEN video -->
-  <div class="video-slot" id="slot-a">
-    <div class="slot-header">
-      <span class="slot-label then">📅 Video A — THEN (older statement)</span>
-      <span class="slot-info" id="slot-a-info">Not loaded</span>
-    </div>
-    <div class="row">
-      <input type="url" id="url-a"
-        placeholder="Paste YouTube URL of their OLDER speech/interview" />
-      <button class="btn-red" onclick="loadVideo('a')">
-        <span id="btn-a-text">⬇️ Load</span>
-      </button>
-    </div>
-    <div id="status-a" class="status"></div>
-    <div class="sent-list" id="list-a"></div>
-    <div id="selected-a-box" class="selected-box">
-      <div class="label" style="color:#ff6b6b;">✅ Selected from Video A (THEN)</div>
-      <div class="txt" id="selected-a-text"></div>
-      <div class="meta" id="selected-a-meta"></div>
-    </div>
-  </div>
-
-  <div class="divider">⚡ vs ⚡</div>
-
-  <!-- NOW video -->
-  <div class="video-slot" id="slot-b">
-    <div class="slot-header">
-      <span class="slot-label now">📅 Video B — NOW (newer statement)</span>
-      <span class="slot-info" id="slot-b-info">Not loaded</span>
-    </div>
-    <div class="row">
-      <input type="url" id="url-b"
-        placeholder="Paste YouTube URL of their NEWER speech/interview" />
-      <button class="btn-red" onclick="loadVideo('b')">
-        <span id="btn-b-text">⬇️ Load</span>
-      </button>
-    </div>
-    <div id="status-b" class="status"></div>
-    <div class="sent-list" id="list-b"></div>
-    <div id="selected-b-box" class="selected-box">
-      <div class="label" style="color:#4ecdc4;">✅ Selected from Video B (NOW)</div>
-      <div class="txt" id="selected-b-text"></div>
-      <div class="meta" id="selected-b-meta"></div>
-    </div>
-  </div>
+  <div id="s-stat" class="status"></div>
+  <div class="grid" id="grid"></div>
 </div>
-
-<!-- ═══════════════════════════════════════════════════════
-     STEP 2 — BUILD REEL
-═══════════════════════════════════════════════════════ -->
 <div class="card">
-  <div class="card-header">
-    <div class="num">2</div>
-    <div class="card-title">Select one sentence from each video, then build the reel</div>
+  <h2><div class="num">2</div> Select contradiction — click one sentence from each column</h2>
+  <div class="two-col">
+    <div>
+      <div class="col-header col-then">📅 THEN — older statement</div>
+      <div class="col-title" id="title-a">Click a video above to load transcript here</div>
+      <div class="sent-list" id="list-a"><div class="empty">Search and click a video</div></div>
+      <div class="picked-display picked-a-display" id="picked-a"></div>
+    </div>
+    <div>
+      <div class="col-header col-now">📅 NOW — contradicting statement</div>
+      <div class="col-title" id="title-b">Click a second video to load transcript here</div>
+      <div class="sent-list" id="list-b"><div class="empty">Click a second video</div></div>
+      <div class="picked-display picked-b-display" id="picked-b"></div>
+    </div>
   </div>
-
-  <div class="tip">
-    👆 Click a sentence in <strong style="color:#ff6b6b">Video A</strong> and a sentence in
-    <strong style="color:#4ecdc4">Video B</strong> that contradict each other.
-    Then click <strong>Build Reel</strong>.
-    <br><br>
-    Or click <strong>Auto-Find Contradiction</strong> — the AI will pick the best pair automatically.
+  <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+    <button class="btn-red" id="auto-btn" onclick="autoFind()" disabled>🤖 Auto-Find Contradiction</button>
+    <button class="btn-green" id="build-btn" onclick="buildReel()" disabled>🎬 Build Reel</button>
   </div>
-
-  <div style="display:flex;gap:10px;flex-wrap:wrap;">
-    <button class="btn-red" id="auto-btn" onclick="autoFindContradiction()" disabled>
-      🤖 Auto-Find Best Contradiction
-    </button>
-    <button class="btn-green" id="build-btn" onclick="buildReel()" disabled>
-      🎬 Build Reel with Selected Sentences
-    </button>
-  </div>
-  <div id="status-step2" class="status"></div>
+  <div id="b-stat" class="status"></div>
 </div>
-
-<!-- ═══════════════════════════════════════════════════════
-     STEP 3 — PREVIEW & PUBLISH
-═══════════════════════════════════════════════════════ -->
-<div class="card" id="step3-card" style="display:none;">
-  <div class="card-header">
-    <div class="num">3</div>
-    <div class="card-title">Preview & Publish</div>
-  </div>
-  <div class="reel-box">
-    <video id="reel-video" controls style="max-width:320px;"></video>
-    <div style="font-size:13px;color:#888;margin:10px 0;" id="reel-meta"></div>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+<div class="card" id="step3" style="display:none">
+  <h2><div class="num">3</div> Preview &amp; Publish</h2>
+  <div class="reel-wrap">
+    <video id="rvideo" controls></video>
+    <div style="font-size:13px;color:#888;margin:6px 0" id="rinfo"></div>
+    <div style="display:flex;gap:10px;justify-content:center">
       <button class="btn-green" onclick="publishReel()">📤 Publish to Telegram</button>
-      <button class="btn-gray" onclick="downloadReel()">⬇️ Download</button>
+      <button class="btn-gray" onclick="dlReel()">⬇️ Download</button>
     </div>
   </div>
-  <div id="status-publish" class="status"></div>
+  <div id="p-stat" class="status"></div>
 </div>
-
-</div><!-- /container -->
-
+</div>
 <script>
-const API = 'http://localhost:8000';
+const API='http://localhost:8000';
+let clickCount=0,selA=null,selB=null,reelId=null,reelPath=null,allStmts=[];
 
-let selectedA = null;   // {id, text, entity, video_path, video_timestamp, slot:'a'}
-let selectedB = null;   // {id, text, entity, video_path, video_timestamp, slot:'b'}
-let currentReelId   = null;
-let currentReelPath = null;
-let statementsA = [];
-let statementsB = [];
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-function fmt(sec) {
-  if (sec == null) return '--:--';
-  const m = Math.floor(sec/60), s = Math.floor(sec%60);
-  return `${m}:${String(s).padStart(2,'0')}`;
+async function checkAPI(){
+  try{const r=await fetch(API+'/');if(r.ok){ss('api-status','🟢 Connected','#5dbb6f')}}
+  catch{ss('api-status','🔴 Offline','#e05252')}
 }
-function setStatus(id, msg, type) {
-  const el = document.getElementById(id);
-  if (!msg) { el.className = 'status'; el.textContent = ''; return; }
-  el.textContent = msg; el.className = `status ${type}`;
+function ss(id,txt,col){const el=document.getElementById(id);el.textContent=txt;if(col)el.style.color=col}
+
+async function doSearch(){
+  const q=document.getElementById('q').value.trim();
+  if(!q){alert('Type keywords first');return}
+  const btn=document.getElementById('sbtn');
+  btn.innerHTML='<span class="spin"></span>';btn.disabled=true;
+  stat('s-stat','🔍 Searching...','info');
+  document.getElementById('grid').innerHTML='';
+  // Reset click counter when new search done
+  clickCount=0;
+  try{
+    const r=await fetch(API+'/search?q='+encodeURIComponent(q)+'&max_results=12');
+    const d=await r.json();
+    if(!d.results||!d.results.length){stat('s-stat','⚠️ No results. Try different keywords.','err');return}
+    stat('s-stat','✅ Found '+d.count+' videos.\n👆 Click a video to load its transcript.\nFirst click → THEN (left). Second click → NOW (right).','ok');
+    renderGrid(d.results);
+  }catch(e){stat('s-stat','❌ '+e.message,'err')}
+  finally{btn.innerHTML='🔍 Search';btn.disabled=false}
 }
 
-// ── API check ─────────────────────────────────────────────────────────────────
-async function checkAPI() {
-  try {
-    const r = await fetch(`${API}/`);
-    if (r.ok) {
-      document.getElementById('api-status').textContent = '🟢 API connected';
-      document.getElementById('api-status').style.color = '#5dbb6f';
+function renderGrid(videos){
+  const g=document.getElementById('grid');g.innerHTML='';
+  videos.forEach(v=>{
+    const c=document.createElement('div');c.className='vcard';
+    c.innerHTML='<img src="'+v.thumbnail+'" onerror="this.src=\'https://img.youtube.com/vi/'+v.video_id+'/mqdefault.jpg\'">'+
+      '<div class="vcard-body"><div class="vcard-title">'+esc(v.title)+'</div>'+
+      '<div class="vcard-meta"><span>'+esc(v.uploader)+'</span><span>'+v.duration_str+'</span>'+
+      (v.trust_score>=0.80?'<span class="tag tag-news">✓ News</span>':'')+
+      (v.is_short?'<span class="tag tag-short">Short</span>':'')+
+      '</div></div>';
+    c.onclick=()=>loadVideo(v,c);
+    g.appendChild(c);
+  });
+}
+
+async function loadVideo(video,card){
+  const slot=clickCount===0?'a':'b';
+  clickCount=Math.min(clickCount+1,2);
+  card.classList.add('busy');
+  card.innerHTML+='<div class="loading-bar"></div>';
+  const titleEl=document.getElementById('title-'+slot);
+  const listEl=document.getElementById('list-'+slot);
+  titleEl.textContent='⏳ Transcribing: '+video.title.substring(0,60)+'...';
+  listEl.innerHTML='<div class="empty"><span class="spin"></span><br><br>Downloading & transcribing...<br>1–3 minutes.</div>';
+  stat('s-stat','⏳ Transcribing "'+video.title.substring(0,60)+'"...\nLoading into '+(slot==='a'?'THEN':'NOW')+' column.','info');
+  const q=document.getElementById('q').value.trim();
+  const stopwords=['about','and','the','for','on','in','of','to','with','vs','versus'];
+const entityWords=q.split(' ').filter(w=>!stopwords.includes(w.toLowerCase())).slice(0,2);
+const entity=entityWords.join(' ');
+  try{
+    const ingestR=await fetch(API+'/ingest',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({entity:entity,url:video.url})});
+    const ingestD=await ingestR.json();
+    const saved=ingestD.statements_saved||0;
+    if(saved===0){
+      titleEl.textContent='❌ No speech in: '+video.title.substring(0,50);
+      listEl.innerHTML='<div class="empty">No statements found. Try another video.</div>';
+      stat('s-stat','⚠️ No speech found. Click a different video.','err');
+      clickCount=Math.max(0,clickCount-1);return;
     }
-  } catch {
-    document.getElementById('api-status').textContent = '🔴 API offline — run: bash start_server.sh';
-    document.getElementById('api-status').style.color = '#e05252';
-  }
+    const stmtsR=await fetch(API+'/statements?entity='+encodeURIComponent(entity)+'&limit=500');
+    const stmtsAll=await stmtsR.json();
+    allStmts=stmtsAll;
+    const thisVideo=stmtsAll.filter(s=>
+      (s.source_url&&s.source_url.includes(video.video_id))||
+      (s.video_path&&s.video_path.includes(video.video_id)));
+    const toShow=thisVideo.length>0?thisVideo:stmtsAll.slice(-Math.min(saved,stmtsAll.length));
+    titleEl.textContent=(slot==='a'?'📅 THEN: ':'📅 NOW: ')+video.title.substring(0,60);
+    renderSentences(slot,toShow);
+    document.getElementById('auto-btn').disabled=false;
+    stat('s-stat','✅ '+toShow.length+' statements from:\n"'+video.title.substring(0,60)+'"\n\n'+(slot==='a'?'Now search for another video and click it to load the NOW column (right).':'Both columns loaded! Select sentences and click Build Reel.'),'ok');
+  }catch(e){
+    titleEl.textContent='❌ Error: '+video.title.substring(0,50);
+    listEl.innerHTML='<div class="empty">❌ '+e.message+'</div>';
+    stat('s-stat','❌ '+e.message,'err');
+    clickCount=Math.max(0,clickCount-1);
+  }finally{card.classList.remove('busy')}
 }
 
-function onNameChange() {
-  // Clear statements when name changes
-  statementsA = []; statementsB = [];
-  selectedA = null; selectedB = null;
-  updateBuildBtn();
-}
-
-// ── Load a video ──────────────────────────────────────────────────────────────
-async function loadVideo(slot) {
-  const entity = document.getElementById('entity-name').value.trim();
-  if (!entity) { alert('Enter the politician name first'); return; }
-
-  const url = document.getElementById(`url-${slot}`).value.trim();
-  const btnEl = document.getElementById(`btn-${slot}-text`);
-  const statusId = `status-${slot}`;
-
-  if (!url) {
-    setStatus(statusId, '⚠️ Please paste a YouTube URL', 'err');
-    return;
-  }
-
-  btnEl.innerHTML = '<span class="spinner"></span>';
-  setStatus(statusId, '⏳ Downloading and transcribing... this takes 1-3 minutes', 'info');
-
-  try {
-    const r = await fetch(`${API}/ingest`, {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({entity, url})
-    });
-    const d = await r.json();
-
-    if (d.statements_saved > 0) {
-      setStatus(statusId, `✅ ${d.statements_saved} statements ready — click any sentence below to select it`, 'ok');
-      document.getElementById(`slot-${slot}-info`).textContent = `${d.statements_saved} statements`;
-      document.getElementById(`slot-${slot}-info`).className = 'slot-info ok';
-      document.getElementById(`slot-${slot}`).classList.add('loaded');
-      await loadStatements(slot, entity, d.video_path);
-    } else {
-      setStatus(statusId, `❌ ${d.error || 'No audio in this video — try a different URL'}`, 'err');
-    }
-  } catch(e) {
-    setStatus(statusId, `❌ ${e.message}`, 'err');
-  } finally {
-    btnEl.innerHTML = '⬇️ Load';
-  }
-}
-
-// ── Load statements for a slot ────────────────────────────────────────────────
-async function loadStatements(slot, entity, videoPath) {
-  try {
-    const r = await fetch(`${API}/statements?entity=${encodeURIComponent(entity)}&limit=500`);
-    const all = await r.json();
-
-    // For slot A, show statements from first source; slot B from latest source
-    // Group by video_path
-    const byVideo = {};
-    all.forEach(s => {
-      const key = s.video_path || 'unknown';
-      if (!byVideo[key]) byVideo[key] = [];
-      byVideo[key].push(s);
-    });
-    const videos = Object.keys(byVideo);
-
-    let stmts;
-    if (slot === 'a') {
-      stmts = videos.length > 0 ? byVideo[videos[0]] : all;
-      statementsA = stmts;
-    } else {
-      stmts = videos.length > 1 ? byVideo[videos[videos.length-1]] : all;
-      statementsB = stmts;
-    }
-
-    renderList(slot, stmts);
-  } catch(e) {
-    console.error('loadStatements error:', e);
-  }
-}
-
-// ── Render a sentence list ────────────────────────────────────────────────────
-function renderList(slot, stmts) {
-  const listEl = document.getElementById(`list-${slot}`);
-  listEl.innerHTML = '';
-
-  if (!stmts.length) {
-    listEl.innerHTML = '<div style="padding:12px;color:#555;font-size:13px;">No statements — load a video above</div>';
-    return;
-  }
-
-  stmts.forEach(s => {
-    const el = document.createElement('div');
-    el.className = 'sent';
-    el.innerHTML = `<span class="ts">${fmt(s.video_timestamp)}</span>
-                    <span class="txt">${esc(s.text)}</span>`;
-    el.onclick = () => selectSent(slot, el, s);
+function renderSentences(slot,stmts){
+  const listEl=document.getElementById('list-'+slot);
+  listEl.innerHTML='';
+  if(!stmts||!stmts.length){listEl.innerHTML='<div class="empty">No statements found</div>';return}
+  stmts.forEach(s=>{
+    const ts=s.video_timestamp!=null?Math.floor(s.video_timestamp/60)+':'+String(Math.floor(s.video_timestamp%60)).padStart(2,'0'):'--:--';
+    const el=document.createElement('div');el.className='sent';
+    el.innerHTML='<span class="ts">'+ts+'</span><span class="tx">'+esc(s.text)+'</span>';
+    el.onclick=()=>pickSentence(slot,el,s);
     listEl.appendChild(el);
   });
 }
 
-// ── Select a sentence ─────────────────────────────────────────────────────────
-function selectSent(slot, el, stmt) {
-  // Deselect others in same slot
-  document.querySelectorAll(`#list-${slot} .sent.sel`).forEach(e => e.classList.remove('sel'));
-  el.classList.add('sel');
-
-  const label = slot === 'a' ? 'THEN' : 'NOW';
-
-  document.getElementById(`selected-${slot}-box`).style.display = 'block';
-  // Show EXACT WHISPER TEXT — not admin-typed text
-  document.getElementById(`selected-${slot}-text`).textContent = stmt.text;
-  document.getElementById(`selected-${slot}-meta`).textContent =
-    `${stmt.entity} · ${label} · ${fmt(stmt.video_timestamp)}s–${fmt(stmt.video_timestamp_end)}s · ID ${stmt.id}`;
-
-  // Store the FULL statement object including exact timestamps
-  // video_path + video_timestamp = exact moment to cut — no text matching needed
-  if (slot === 'a') {
-    selectedA = {
-      id:              stmt.id,
-      text:            stmt.text,           // exact spoken words
-      entity:          stmt.entity,
-      video_path:      stmt.video_path,     // source video file
-      video_timestamp: stmt.video_timestamp, // exact start second
-      timestamp_end:   stmt.video_timestamp_end, // exact end second
-      date:            stmt.timestamp ? stmt.timestamp.substring(0,4) : '',
-      slot:            'a',
-    };
-  } else {
-    selectedB = {
-      id:              stmt.id,
-      text:            stmt.text,
-      entity:          stmt.entity,
-      video_path:      stmt.video_path,
-      video_timestamp: stmt.video_timestamp,
-      timestamp_end:   stmt.video_timestamp_end,
-      date:            stmt.timestamp ? stmt.timestamp.substring(0,4) : '',
-      slot:            'b',
-    };
-  }
-
-  updateBuildBtn();
-  el.scrollIntoView({behavior:'smooth', block:'nearest'});
+function pickSentence(slot,el,stmt){
+  document.querySelectorAll('#list-'+slot+' .sent').forEach(e=>e.classList.remove('picked-a','picked-b'));
+  el.classList.add('picked-'+slot);
+  const dispEl=document.getElementById('picked-'+slot);
+  dispEl.style.display='block';
+  dispEl.textContent='"'+stmt.text+'"';
+  const data={id:stmt.id,text:stmt.text,entity:stmt.entity,video_path:stmt.video_path,
+    video_timestamp:stmt.video_timestamp,timestamp_end:stmt.video_timestamp_end,
+    date:stmt.timestamp?stmt.timestamp.substring(0,4):'',slot};
+  if(slot==='a')selA=data;else selB=data;
+  document.getElementById('build-btn').disabled=!(selA&&selB);
 }
 
-function updateBuildBtn() {
-  const hasBoth = selectedA && selectedB;
-  const hasA    = !!selectedA;
-  const hasB    = !!(statementsA.length || statementsB.length);
-
-  document.getElementById('build-btn').disabled = !hasBoth;
-  document.getElementById('auto-btn').disabled  = !(hasA && statementsB.length > 0) &&
-                                                   !(hasB && statementsA.length > 0);
+async function autoFind(){
+  if(!allStmts.length){stat('b-stat','⚠️ Load videos first.','err');return}
+  stat('b-stat','🤖 AI searching for contradictions...','info');
+  document.getElementById('auto-btn').disabled=true;
+  try{
+    const pivot=allStmts.find(s=>s.video_timestamp!=null)||allStmts[0];
+    const entity=pivot.entity||document.getElementById('q').value.split(' ').slice(0,2).join(' ');
+    const r=await fetch(API+'/find_contradictions',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({statement_id:pivot.id,statement_text:pivot.text,entity})});
+    const d=await r.json();
+    if(d.contradictions&&d.contradictions.length){
+      const best=d.contradictions[0];
+      selA={id:pivot.id,text:pivot.text,entity:pivot.entity,video_path:pivot.video_path,video_timestamp:pivot.video_timestamp,timestamp_end:pivot.video_timestamp_end,date:pivot.timestamp?pivot.timestamp.substring(0,4):''};
+      selB={id:best.id||null,text:best.text,entity,video_path:best.video_path,video_timestamp:best.video_timestamp,timestamp_end:null,date:best.date||''};
+      document.getElementById('picked-a').style.display='block';document.getElementById('picked-a').textContent='"'+pivot.text.substring(0,120)+'"';
+      document.getElementById('picked-b').style.display='block';document.getElementById('picked-b').textContent='"'+best.text.substring(0,120)+'"';
+      document.getElementById('build-btn').disabled=false;
+      stat('b-stat','✅ Contradiction found ('+best.confidence+'%)!\nTHEN: "'+pivot.text.substring(0,100)+'"\nNOW: "'+best.text.substring(0,100)+'"\n\nClick Build Reel.','ok');
+    }else{stat('b-stat','⚠️ No contradiction found. Select sentences manually.','err')}
+  }catch(e){stat('b-stat','❌ '+e.message,'err')}
+  finally{document.getElementById('auto-btn').disabled=false}
 }
 
-// ── Auto-find best contradiction ──────────────────────────────────────────────
-async function autoFindContradiction() {
-  const entity = document.getElementById('entity-name').value.trim();
-  if (!entity) return;
-
-  setStatus('status-step2', '🤖 AI is comparing all statement pairs... (may take 30-60 seconds)', 'info');
-  document.getElementById('auto-btn').disabled = true;
-
-  try {
-    const r = await fetch(`${API}/find_contradictions`, {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({
-        statement_id:   selectedA ? selectedA.id : (statementsA[0]?.id || 0),
-        statement_text: selectedA ? selectedA.text : (statementsA[0]?.text || ''),
-        entity,
-      })
-    });
-    const d = await r.json();
-
-    if (d.contradictions && d.contradictions.length > 0) {
-      const best = d.contradictions[0];
-      setStatus('status-step2',
-        `✅ AI found a contradiction (${best.confidence}% confidence)!\n\n` +
-        `A: "${selectedA?.text || ''}"\n\n` +
-        `B: "${best.text}"\n\n` +
-        `Click "Build Reel" to create the video.`, 'ok');
-
-      // Auto-select the contradiction as B
-      selectedB = {
-        id: best.id || null,
-        text: best.text,
-        entity,
-        video_path: best.video_path,
-        video_timestamp: best.video_timestamp,
-        slot: 'b',
-      };
-      document.getElementById('selected-b-box').style.display = 'block';
-      document.getElementById('selected-b-text').textContent = best.text;
-      document.getElementById('selected-b-meta').textContent =
-        `NOW · ${best.source || ''} · confidence ${best.confidence}%`;
-
-      document.getElementById('build-btn').disabled = false;
-    } else {
-      setStatus('status-step2',
-        `⚠️ No automatic contradiction found.\n\n` +
-        `Try manually: click a sentence from Video A AND a sentence from Video B ` +
-        `that say opposite things, then click Build Reel.`, 'err');
-    }
-  } catch(e) {
-    setStatus('status-step2', `❌ ${e.message}`, 'err');
-  } finally {
-    document.getElementById('auto-btn').disabled = false;
-  }
+async function buildReel(){
+  if(!selA||!selB)return;
+  const entity=selA.entity||selB.entity||document.getElementById('q').value.split(' ').slice(0,2).join(' ')||'politician';
+  stat('b-stat','🎬 Building reel...','info');
+  document.getElementById('build-btn').disabled=true;
+  try{
+    const r=await fetch(API+'/build_reel',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({stmt_a:selA,stmt_b:selB,entity})});
+    const d=await r.json();
+    if(d.reel_path||d.filename){
+      reelId=d.reel_id;reelPath=d.reel_path;
+      document.getElementById('rvideo').src=API+'/media/'+d.filename;
+      document.getElementById('rinfo').textContent=d.size_kb+' KB';
+      document.getElementById('step3').style.display='block';
+      document.getElementById('step3').scrollIntoView({behavior:'smooth'});
+      stat('b-stat','✅ Reel ready! Preview below.','ok');
+    }else{stat('b-stat','❌ '+(d.detail||d.error||'Build failed'),'err')}
+  }catch(e){stat('b-stat','❌ '+e.message,'err')}
+  finally{document.getElementById('build-btn').disabled=false}
 }
 
-// ── Build reel ────────────────────────────────────────────────────────────────
-async function buildReel() {
-  if (!selectedA || !selectedB) {
-    alert('Select one sentence from Video A (THEN) and one from Video B (NOW) first');
-    return;
-  }
-
-  const entity = document.getElementById('entity-name').value.trim();
-
-  // Validate that both clips have video timestamps (needed for exact cuts)
-  if (!selectedA.video_path || selectedA.video_timestamp === null) {
-    setStatus('status-step2',
-      '❌ Statement A has no video timestamp. Re-ingest the video first.', 'err');
-    return;
-  }
-  if (!selectedB.video_path || selectedB.video_timestamp === null) {
-    setStatus('status-step2',
-      '❌ Statement B has no video timestamp. Re-ingest the video second video.', 'err');
-    return;
-  }
-
-  setStatus('status-step2',
-    `🎬 Cutting exact clips:\n` +
-    `  THEN: [${selectedA.video_timestamp?.toFixed(1)}s] "${selectedA.text?.substring(0,50)}..."\n` +
-    `  NOW:  [${selectedB.video_timestamp?.toFixed(1)}s] "${selectedB.text?.substring(0,50)}..."`,
-    'info');
-  document.getElementById('build-btn').disabled = true;
-
-  try {
-    const r = await fetch(`${API}/build_reel`, {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      // Pass exact timestamps — subtitle text = exact whisper transcript
-      body: JSON.stringify({
-        stmt_a: selectedA,
-        stmt_b: selectedB,
-        entity
-      })
-    });
-    const d = await r.json();
-
-    if (d.reel_path) {
-      currentReelId   = d.reel_id;
-      currentReelPath = d.reel_path;
-
-      document.getElementById('reel-video').src = `${API}/media/${d.filename}`;
-      document.getElementById('reel-meta').textContent =
-        `${d.size_kb} KB · Ready to publish`;
-      document.getElementById('step3-card').style.display = 'block';
-      document.getElementById('step3-card').scrollIntoView({behavior:'smooth'});
-      setStatus('status-step2', '✅ Reel ready! Scroll down to preview and publish.', 'ok');
-    } else {
-      setStatus('status-step2', `❌ ${d.detail || d.error || 'Reel generation failed'}`, 'err');
-    }
-  } catch(e) {
-    setStatus('status-step2', `❌ ${e.message}`, 'err');
-  } finally {
-    document.getElementById('build-btn').disabled = false;
-  }
+async function publishReel(){
+  stat('p-stat','📤 Publishing...','info');
+  try{
+    const ep=reelId?API+'/publish/telegram/'+reelId:API+'/publish_file';
+    const body=reelId?null:JSON.stringify({filename:reelPath?reelPath.split('/').pop():''});
+    const r=await fetch(ep,{method:'POST',headers:body?{'Content-Type':'application/json'}:{},body});
+    const d=await r.json();
+    if(d.status==='success')stat('p-stat','✅ Published! message_id='+d.message_id,'ok');
+    else stat('p-stat','❌ '+(d.reason||d.description||JSON.stringify(d)),'err');
+  }catch(e){stat('p-stat','❌ '+e.message,'err')}
 }
 
-// ── Publish ───────────────────────────────────────────────────────────────────
-async function publishReel() {
-  if (!currentReelId) {
-    // Try publishing by path directly
-    await publishByPath();
-    return;
-  }
-  setStatus('status-publish', '📤 Publishing to Telegram...', 'info');
-  try {
-    const r = await fetch(`${API}/publish/telegram/${currentReelId}`, {method:'POST'});
-    const d = await r.json();
-    if (d.status === 'success') {
-      setStatus('status-publish', `✅ Published! Check your Telegram. message_id=${d.message_id}`, 'ok');
-    } else {
-      setStatus('status-publish', `❌ ${d.reason || d.description || JSON.stringify(d)}`, 'err');
-    }
-  } catch(e) {
-    setStatus('status-publish', `❌ ${e.message}`, 'err');
-  }
-}
-
-async function publishByPath() {
-  if (!currentReelPath) return;
-  setStatus('status-publish', '📤 Publishing...', 'info');
-  try {
-    const filename = currentReelPath.split('/').pop();
-    const r = await fetch(`${API}/publish_file`, {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({filename})
-    });
-    const d = await r.json();
-    if (d.status === 'success') {
-      setStatus('status-publish', `✅ Published! message_id=${d.message_id}`, 'ok');
-    } else {
-      setStatus('status-publish', `❌ ${d.reason || JSON.stringify(d)}`, 'err');
-    }
-  } catch(e) {
-    setStatus('status-publish', `❌ ${e.message}`, 'err');
-  }
-}
-
-function downloadReel() {
-  if (!currentReelPath) return;
-  const a = document.createElement('a');
-  a.href = `${API}/media/${currentReelPath.split('/').pop()}`;
-  a.download = currentReelPath.split('/').pop();
-  a.click();
-}
+function dlReel(){if(!reelPath)return;const a=document.createElement('a');a.href=API+'/media/'+reelPath.split('/').pop();a.download=reelPath.split('/').pop();a.click()}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function stat(id,msg,type){const el=document.getElementById(id);if(!msg){el.className='status';el.textContent='';return}el.textContent=msg;el.className='status '+type}
 
 checkAPI();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a0734137aba99f4c',t:'MTc4MDcwNTI2Mw=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>

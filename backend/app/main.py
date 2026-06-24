@@ -94,8 +94,9 @@ class FindContradictionsRequest(BaseModel):
     entity:         str
 
 class BuildReelRequest(BaseModel):
-    stmt_a: dict   # {id, text, entity, video_path, video_timestamp}
-    stmt_b: dict   # {id, text, entity, video_path, video_timestamp, source}
+    stmt_a: dict   # THEN: {id, text, entity, video_path, video_timestamp}
+    stmt_b: dict   # NOW: {id, text, entity, video_path, video_timestamp, source}
+    stmt_c: dict = {}   # REALITY: {id, text, entity, video_path, video_timestamp, source}
     entity: str
 
 
@@ -288,13 +289,14 @@ def find_contradictions(req: FindContradictionsRequest, db: Session = Depends(ge
 @app.post("/build_reel")
 def build_reel_endpoint(req: BuildReelRequest, db: Session = Depends(get_db)):
     """
-    Build a 3-part reel from two contradictory statements.
+    Build a 3-part reel from three statements: THEN → NOW → REALITY.
     Cuts real video clips if video_path + video_timestamp are available.
     """
     from app.reel.four_part_builder import build_four_part_reel, RED, BLUE, AMBER
 
-    stmt_a = req.stmt_a
-    stmt_b = req.stmt_b
+    stmt_a = req.stmt_a  # THEN
+    stmt_b = req.stmt_b  # NOW
+    stmt_c = req.stmt_c or {}  # REALITY
     entity = req.entity
 
     try:
@@ -316,7 +318,12 @@ def build_reel_endpoint(req: BuildReelRequest, db: Session = Depends(get_db)):
                 "label":         "THE REALITY",
             },
             evidence={
-                "text":"","video_path":None,"timestamp":0,"timestamp_end":0,"date":"","label":"THE EVIDENCE",
+                "text":          stmt_c.get("text",""),
+                "video_path":    stmt_c.get("video_path"),
+                "timestamp":     stmt_c.get("video_timestamp") or 0,
+                "timestamp_end": stmt_c.get("timestamp_end"),
+                "date":          stmt_c.get("date",""),
+                "label":         "THE EVIDENCE",
             },
             person_name=entity,
             closing_question="Same person.\nOpposite statements.\n\nYou decide.",

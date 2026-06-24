@@ -15,18 +15,19 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 .card h2{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 .num{background:#e94560;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;flex-shrink:0}
 .tip{background:#0d1b2a;border:1px solid #1e3a5f;border-radius:8px;padding:10px 14px;font-size:13px;color:#7eb3ff;margin-bottom:14px;line-height:1.6}
-.editor{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.editor{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
 .side{background:#0f0f0f;border-radius:10px;overflow:hidden;border:1px solid #222}
 .side-header{padding:12px 16px;font-size:13px;font-weight:700}
 .side-then{background:#2a0808;color:#ff6666;border-bottom:2px solid #aa2222}
 .side-now{background:#08082a;color:#6699ff;border-bottom:2px solid #2222aa}
+.side-real{background:#082a08;color:#66ff66;border-bottom:2px solid #22aa22}
 .side-search{padding:8px;border-bottom:1px solid #222;display:flex;gap:6px}
 .side-search input{flex:1;background:#161616;border:1px solid #333;border-radius:6px;padding:8px 10px;color:#eee;font-size:12px;outline:none}
 .side-search input:focus{border-color:#e94560}
 .sbtn{background:#e94560;color:#fff;border:none;border-radius:6px;padding:8px 12px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap}
 .sbtn:hover{background:#c73652}
 .sbtn:disabled{opacity:.4;cursor:not-allowed}
-.side-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;max-height:260px;overflow-y:auto;border-bottom:1px solid #222}
+.side-grid{display:grid;grid-template-columns:1fr;gap:5px;padding:6px;max-height:200px;overflow-y:auto;border-bottom:1px solid #222}
 .vcard{background:#161616;border:1px solid #2a2a2a;border-radius:6px;overflow:hidden;cursor:pointer;transition:border-color .15s}
 .vcard:hover{border-color:#e94560}
 .vcard img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#1a1a1a;display:block}
@@ -34,12 +35,13 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 .vcard-title{font-size:10px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:2px}
 .vcard-meta{font-size:9px;color:#666}
 .tag-news{color:#5dbb6f;font-weight:700}
-.sent-list{max-height:260px;overflow-y:auto}
+.sent-list{max-height:200px;overflow-y:auto}
 .sent-hdr{padding:5px 10px;font-size:10px;color:#888;background:#0a0a0a;border-bottom:1px solid #111;font-style:italic}
 .sent{display:flex;gap:7px;padding:6px 10px;cursor:pointer;border-bottom:1px solid #0f0f0f;transition:background .1s}
 .sent:hover{background:#1a1a1a}
 .sent.sel-a{background:#1a0808;border-left:3px solid #ff4444}
 .sent.sel-b{background:#08081a;border-left:3px solid #4466ff}
+.sent.sel-c{background:#081a08;border-left:3px solid #44ff44}
 .sent .ts{color:#888;font-size:9px;font-family:monospace;flex-shrink:0;min-width:34px;padding-top:2px}
 .sent .tx{font-size:11px;color:#ccc;line-height:1.4}
 .side-stat{padding:6px 10px;font-size:11px;min-height:28px;color:#888}
@@ -49,6 +51,7 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 .sel-disp{padding:7px 10px;font-size:11px;display:none;font-style:italic;border-top:1px solid #333}
 .sel-disp.a{background:#1a0808;color:#ffaaaa;border-top-color:#aa2222}
 .sel-disp.b{background:#08081a;color:#aaaaff;border-top-color:#2222aa}
+.sel-disp.c{background:#081a08;color:#aaffaa;border-top-color:#22aa22}
 .empty{padding:16px;color:#555;font-size:11px;text-align:center}
 .build-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
 .btn-green{background:#1a7a3c;color:#fff;border:none;border-radius:8px;padding:11px 22px;font-size:14px;font-weight:700;cursor:pointer}
@@ -71,45 +74,56 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 <body>
 <header>
   <span>🎭</span><h1>Hypocrisy Factory</h1>
-  <span style="color:#888;font-size:13px">Investigative Video Editor</span>
+  <span style="color:#888;font-size:13px">3-Part Reel Builder</span>
   <span id="api-status">⚪ connecting...</span>
 </header>
 <div class="wrap">
 <div class="card">
-  <h2><div class="num">1</div> Search separately for THEN and NOW</h2>
+  <h2><div class="num">1</div> Search for THEN, NOW, and REALITY</h2>
   <div class="tip">
-    🔴 <b>Left = THEN</b> — search for what they said/promised BEFORE<br>
-    🔵 <b>Right = NOW</b> — search for the contradiction (what they say/do NOW)<br>
-    Each side has its own search box. Click a video → transcript loads → click a sentence to select it.
+    🔴 <b>THEN</b> — what they promised/claimed<br>
+    🔵 <b>NOW</b> — the contradiction (what they say/do now)<br>
+    🟢 <b>REALITY</b> — evidence/proof (what actually happened)<br>
+    Each side searches YouTube. Click a video → load transcript → click sentence to select.
   </div>
   <div class="editor">
     <div class="side">
-      <div class="side-header side-then">📅 THEN — what they said before</div>
+      <div class="side-header side-then">📅 THEN — Promise/Claim</div>
       <div class="side-search">
-        <input type="text" id="q-a" placeholder="e.g. Tinubu electricity promise 2023 campaign..." onkeydown="if(event.key==='Enter')searchSide('a')"/>
+        <input type="text" id="q-a" placeholder="search..." onkeydown="if(event.key==='Enter')searchSide('a')"/>
         <button class="sbtn" onclick="searchSide('a')" id="sbtn-a">🔍</button>
       </div>
       <div id="stat-a" class="side-stat"></div>
-      <div id="grid-a" class="side-grid"><div class="empty" style="grid-column:1/-1">Search above</div></div>
-      <div id="list-a" class="sent-list"><div class="empty">Click a video to load transcript</div></div>
+      <div id="grid-a" class="side-grid"><div class="empty">Search</div></div>
+      <div id="list-a" class="sent-list"><div class="empty">Click video</div></div>
       <div id="sel-a" class="sel-disp a"></div>
     </div>
     <div class="side">
-      <div class="side-header side-now">📅 NOW — the contradiction</div>
+      <div class="side-header side-now">📅 NOW — Contradiction</div>
       <div class="side-search">
-        <input type="text" id="q-b" placeholder="e.g. Tinubu no light Jos airport 2026..." onkeydown="if(event.key==='Enter')searchSide('b')"/>
+        <input type="text" id="q-b" placeholder="search..." onkeydown="if(event.key==='Enter')searchSide('b')"/>
         <button class="sbtn" onclick="searchSide('b')" id="sbtn-b">🔍</button>
       </div>
       <div id="stat-b" class="side-stat"></div>
-      <div id="grid-b" class="side-grid"><div class="empty" style="grid-column:1/-1">Search above</div></div>
-      <div id="list-b" class="sent-list"><div class="empty">Click a video to load transcript</div></div>
+      <div id="grid-b" class="side-grid"><div class="empty">Search</div></div>
+      <div id="list-b" class="sent-list"><div class="empty">Click video</div></div>
       <div id="sel-b" class="sel-disp b"></div>
+    </div>
+    <div class="side">
+      <div class="side-header side-real">🎬 REALITY — Evidence</div>
+      <div class="side-search">
+        <input type="text" id="q-c" placeholder="search..." onkeydown="if(event.key==='Enter')searchSide('c')"/>
+        <button class="sbtn" onclick="searchSide('c')" id="sbtn-c">🔍</button>
+      </div>
+      <div id="stat-c" class="side-stat"></div>
+      <div id="grid-c" class="side-grid"><div class="empty">Search</div></div>
+      <div id="list-c" class="sent-list"><div class="empty">Click video</div></div>
+      <div id="sel-c" class="sel-disp c"></div>
     </div>
   </div>
   <div class="build-row">
     <button class="btn-green" id="build-btn" onclick="buildReel()" disabled>🎬 Build Reel</button>
-    <button class="btn-gray" onclick="autoFind()">🤖 Auto-Find</button>
-    <span id="build-hint" style="font-size:12px;color:#888">Select one sentence from each side first</span>
+    <span id="build-hint" style="font-size:12px;color:#888">Select sentences from all 3 sides</span>
   </div>
   <div id="b-stat" class="status"></div>
 </div>
@@ -128,8 +142,8 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 </div>
 <script>
 const API=window.location.port==="8000"?window.location.origin:"http://localhost:8000";
-let selA=null,selB=null,reelId=null,reelPath=null;
-let entA="",entB="";
+let selA=null,selB=null,selC=null,reelId=null,reelPath=null;
+let entA="",entB="",entC="";
 
 async function checkAPI(){
   try{const r=await fetch(API+"/");if(r.ok){ss("api-status","🟢 Connected","#5dbb6f")}}
@@ -142,16 +156,16 @@ async function searchSide(slot){
   if(!q){alert("Type keywords first");return}
   const stop=new Set(["about","and","the","for","on","in","of","to","with","vs","by","says","said"]);
   const ent=q.split(" ").filter(w=>!stop.has(w.toLowerCase())).slice(0,3).join(" ");
-  if(slot==="a")entA=ent;else entB=ent;
+  if(slot==="a")entA=ent;else if(slot==="b")entB=ent;else entC=ent;
   const btn=document.getElementById("sbtn-"+slot);
-  btn.innerHTML="<span class=\"spin\"></span>";btn.disabled=true;
+  btn.innerHTML="<span class='spin'></span>";btn.disabled=true;
   setStat(slot,"Searching...","info");
-  document.getElementById("grid-"+slot).innerHTML="<div class=\"empty\" style=\"grid-column:1/-1\"><span class=\"spin\"></span></div>";
+  document.getElementById("grid-"+slot).innerHTML="<div class='empty'>Searching...</div>";
   try{
     const r=await fetch(API+"/search?q="+encodeURIComponent(q)+"&max_results=8");
     const d=await r.json();
-    if(!d.results||!d.results.length){setStat(slot,"No results. Try different keywords.","err");return}
-    setStat(slot,"Found "+d.count+" videos. Click one to transcribe.","ok");
+    if(!d.results||!d.results.length){setStat(slot,"No results","err");btn.innerHTML="🔍";btn.disabled=false;return}
+    setStat(slot,"Found "+d.count+" videos","ok");
     renderGrid(slot,d.results);
   }catch(e){setStat(slot,"Error: "+e.message,"err")}
   finally{btn.innerHTML="🔍";btn.disabled=false}
@@ -161,11 +175,9 @@ function renderGrid(slot,videos){
   const g=document.getElementById("grid-"+slot);g.innerHTML="";
   videos.forEach(v=>{
     const c=document.createElement("div");c.className="vcard";
-    const news=v.trust_score>=0.80?"<span class=\"tag-news\"> ✓</span>":"";
-    c.innerHTML="<img src=\""+v.thumbnail+"\" onerror=\"this.src='https://img.youtube.com/vi/"+v.video_id+"/mqdefault.jpg'\">"+
-      "<div class=\"vcard-body\"><div class=\"vcard-title\">"+esc(v.title)+"</div>"+
-      "<div class=\"vcard-meta\">"+esc(v.uploader)+news+" · "+v.duration_str+"</div></div>";
-    c.onclick=()=>loadVideo(slot,v,c);
+    const news=v.trust_score>=0.80?" ✓":"";
+    c.innerHTML="<img src='"+v.thumbnail+"' onerror=\"this.src='https://img.youtube.com/vi/"+v.video_id+"/mqdefault.jpg'\"><div class='vcard-body'><div class='vcard-title'>"+esc(v.title)+"</div><div class='vcard-meta'>"+esc(v.uploader)+news+" · "+v.duration_str+"</div></div>";
+    c.onclick=function(){loadVideo(slot,v,this)};
     g.appendChild(c);
   });
 }
@@ -173,92 +185,57 @@ function renderGrid(slot,videos){
 async function loadVideo(slot,video,card){
   card.style.opacity="0.5";card.style.pointerEvents="none";
   const listEl=document.getElementById("list-"+slot);
-  listEl.innerHTML='<div style="padding:16px;color:#7eb3ff;text-align:center"><br>Transcribing...<br>1-3 min</div>';
-  setStat(slot,'Transcribing: '+video.title.substring(0,50)+'...','info');
-  const entity=slot==="a"?(entA||"politician"):(entB||"politician");
+  listEl.innerHTML="<div style='padding:16px;color:#7eb3ff;text-align:center'>Transcribing...<br>1-3 min</div>";
+  setStat(slot,"Transcribing...","info");
+  const entity=slot==="a"?(entA||"politician"):slot==="b"?(entB||"politician"):(entC||"politician");
   try{
-    const r=await fetch(API+"/ingest",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({entity,url:video.url})});
+    const r=await fetch(API+"/ingest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({entity,url:video.url})});
     const d=await r.json();
-    if(!d.statements_saved){
-      listEl.innerHTML='<div style="padding:16px;color:#7eb3ff;text-align:center"><br>Transcribing...<br>1-3 min</div>';
-      setStat(slot,"No speech found. Try another video.","err");
-      return;
-    }
+    if(!d.statements_saved){setStat(slot,"No speech found","err");card.style.opacity="1";card.style.pointerEvents="auto";return}
     const sr=await fetch(API+"/statements?entity="+encodeURIComponent(entity)+"&limit=500");
     const all=await sr.json();
-    const these=all.filter(s=> (s.source_url&&s.source_url.includes(video.video_id))||(s.video_path&&s.video_path.includes(video.video_id)) );
+    const these=all.filter(s=>(s.source_url&&s.source_url.includes(video.video_id))||(s.video_path&&s.video_path.includes(video.video_id)));
     const toShow=these.length>0?these:all.slice(-Math.min(d.statements_saved,all.length));
-    setStat(slot,'✅ '+toShow.length+' statements from: '+video.title.substring(0,45),'ok');
+    setStat(slot,"✅ "+toShow.length+" statements","ok");
     renderSents(slot,toShow);
-  }catch(e){setStat(slot,'Error: '+e.message,'err')}
+  }catch(e){setStat(slot,"Error: "+e.message,"err")}
   finally{card.style.opacity="1";card.style.pointerEvents="auto"}
 }
 
 function renderSents(slot,stmts){
   const el=document.getElementById("list-"+slot);el.innerHTML="";
-  if(!stmts||!stmts.length){el.innerHTML="<div class=\"empty\">No statements</div>";return}
+  if(!stmts||!stmts.length){el.innerHTML="<div class='empty'>No statements</div>";return}
   const h=document.createElement("div");h.className="sent-hdr";
-  h.textContent=stmts.length+" statements — click one to select";el.appendChild(h);
+  h.textContent=stmts.length+" statements";el.appendChild(h);
   stmts.forEach(s=>{
     const ts=s.video_timestamp!=null?Math.floor(s.video_timestamp/60)+":"+String(Math.floor(s.video_timestamp%60)).padStart(2,"0"):"--:--";
     const d=document.createElement("div");d.className="sent";
-    d.innerHTML="<span class=\"ts\">"+ts+"</span><span class=\"tx\">"+esc(s.text)+"</span>";
-    d.onclick=()=>pickSent(slot,d,s);
+    d.innerHTML="<span class='ts'>"+ts+"</span><span class='tx'>"+esc(s.text)+"</span>";
+    d.onclick=function(){pickSent(slot,this,s)};
     el.appendChild(d);
   });
 }
 
 function pickSent(slot,el,stmt){
-  document.querySelectorAll("#list-"+slot+" .sent").forEach(e=>e.classList.remove("sel-a","sel-b"));
+  document.querySelectorAll("#list-"+slot+" .sent").forEach(e=>e.classList.remove("sel-a","sel-b","sel-c"));
   el.classList.add("sel-"+slot);
   const disp=document.getElementById("sel-"+slot);
   disp.style.display="block";
-  disp.textContent=(slot==="a"?"📅 THEN: ":"📅 NOW: ")+""+stmt.text+"";
-  const data={id:stmt.id,text:stmt.text,entity:stmt.entity,video_path:stmt.video_path,
-    video_timestamp:stmt.video_timestamp,timestamp_end:stmt.video_timestamp_end,
-    date:stmt.timestamp?stmt.timestamp.substring(0,4):"",slot};
-  if(slot==="a")selA=data;else selB=data;
-  const both=selA&&selB;
-  document.getElementById("build-btn").disabled=!both;
-  document.getElementById("build-hint").textContent=both?"✅ Both selected — click Build Reel!":(slot==="a"?"Now select from the NOW side →":"← Now select from the THEN side");
-}
-
-async function autoFind(){
-  const ent=entA||entB;
-  if(!ent){alert("Search for videos first");return}
-  setStat2("b-stat","🤖 AI searching for contradictions...","info");
-  try{
-    const sr=await fetch(API+"/statements?entity="+encodeURIComponent(ent)+"&limit=200");
-    const stmts=await sr.json();
-    if(!stmts.length){setStat2("b-stat","No statements loaded. Search and click a video first.","err");return}
-    const pivot=stmts.find(s=>s.video_timestamp!=null)||stmts[0];
-    const r=await fetch(API+"/find_contradictions",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({statement_id:pivot.id,statement_text:pivot.text,entity:pivot.entity})});
-    const d=await r.json();
-    if(d.contradictions&&d.contradictions.length){
-      const best=d.contradictions[0];
-      selA={id:pivot.id,text:pivot.text,entity:pivot.entity,video_path:pivot.video_path,video_timestamp:pivot.video_timestamp,timestamp_end:pivot.video_timestamp_end,date:pivot.timestamp?pivot.timestamp.substring(0,4):""};
-      selB={id:best.id||null,text:best.text,entity:pivot.entity,video_path:best.video_path,video_timestamp:best.video_timestamp,timestamp_end:null,date:best.date||""};
-      document.getElementById("sel-a").style.display="block";
-      document.getElementById("sel-a").textContent="📅 THEN: "+pivot.text.substring(0,100)+"";
-      document.getElementById("sel-b").style.display="block";
-      document.getElementById("sel-b").textContent="📅 NOW: "+best.text.substring(0,100)+"";
-      document.getElementById("build-btn").disabled=false;
-      document.getElementById("build-hint").textContent="✅ Auto-found! Click Build Reel.";
-      setStat2("b-stat","✅ Found contradiction ("+best.confidence+"%)! Click Build Reel.","ok");
-    }else{setStat2("b-stat","No contradiction found automatically. Select sentences manually.","err")}
-  }catch(e){setStat2("b-stat","Error: "+e.message,"err")}
+  disp.textContent=stmt.text;
+  const data={id:stmt.id,text:stmt.text,entity:stmt.entity,video_path:stmt.video_path,video_timestamp:stmt.video_timestamp,timestamp_end:stmt.video_timestamp_end,date:stmt.timestamp?stmt.timestamp.substring(0,4):"",slot};
+  if(slot==="a")selA=data;else if(slot==="b")selB=data;else selC=data;
+  const all=selA&&selB&&selC;
+  document.getElementById("build-btn").disabled=!all;
+  document.getElementById("build-hint").textContent=all?"✅ All 3 selected!":"Select sentences from all 3 sides";
 }
 
 async function buildReel(){
-  if(!selA||!selB)return;
-  const entity=selA.entity||selB.entity||entA||entB||"politician";
+  if(!selA||!selB||!selC)return;
+  const entity=selA.entity||selB.entity||selC.entity||"politician";
   setStat2("b-stat","🎬 Building reel...","info");
   document.getElementById("build-btn").disabled=true;
   try{
-    const r=await fetch(API+"/build_reel",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({stmt_a:selA,stmt_b:selB,entity})});
+    const r=await fetch(API+"/build_reel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stmt_a:selA,stmt_b:selB,stmt_c:selC,entity})});
     const d=await r.json();
     if(d.reel_path||d.filename){
       reelId=d.reel_id;reelPath=d.reel_path;
@@ -266,20 +243,20 @@ async function buildReel(){
       document.getElementById("rinfo").textContent=d.size_kb+" KB";
       document.getElementById("step3").style.display="block";
       document.getElementById("step3").scrollIntoView({behavior:"smooth"});
-      setStat2("b-stat","✅ Reel ready! Scroll down to preview.","ok");
+      setStat2("b-stat","✅ Reel ready!","ok");
     }else{setStat2("b-stat","Build failed: "+(d.detail||d.error||"unknown"),"err")}
   }catch(e){setStat2("b-stat","Error: "+e.message,"err")}
   finally{document.getElementById("build-btn").disabled=false}
 }
 
 async function publishReel(){
-  setStat2("p-stat","Publishing...","info");
+  setStat2("p-stat","📤 Publishing...","info");
   try{
     const ep=reelId?API+"/publish/telegram/"+reelId:API+"/publish_file";
     const body=reelId?null:JSON.stringify({filename:reelPath?reelPath.split("/").pop():""});
-    const r=await fetch(ep,{method:"POST",headers:body?{"Content-Type":"application/json"}: {},body});
+    const r=await fetch(ep,{method:"POST",headers:body?{"Content-Type":"application/json"}:{},body});
     const d=await r.json();
-    if(d.status==="success")setStat2("p-stat","✅ Published! message_id="+d.message_id,"ok");
+    if(d.status==="success")setStat2("p-stat","✅ Published!","ok");
     else setStat2("p-stat","Failed: "+(d.reason||JSON.stringify(d)),"err");
   }catch(e){setStat2("p-stat","Error: "+e.message,"err")}
 }

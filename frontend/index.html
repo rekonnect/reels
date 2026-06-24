@@ -3,30 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hypocrisy Factory</title>
+<title>Investigative Reel Editor</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',sans-serif;background:#0a0a0a;color:#eee;min-height:100vh}
 header{background:#111;padding:14px 24px;border-bottom:2px solid #e94560;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
 header h1{font-size:18px;color:#e94560;font-weight:700}
 #api-status{margin-left:auto;font-size:12px;color:#888}
-.wrap{max-width:1200px;margin:0 auto;padding:20px 16px}
+.wrap{max-width:1400px;margin:0 auto;padding:20px 16px}
 .card{background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:20px;margin-bottom:16px}
 .card h2{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 .num{background:#e94560;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;flex-shrink:0}
 .tip{background:#0d1b2a;border:1px solid #1e3a5f;border-radius:8px;padding:10px 14px;font-size:13px;color:#7eb3ff;margin-bottom:14px;line-height:1.6}
 .editor{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
 .side{background:#0f0f0f;border-radius:10px;overflow:hidden;border:1px solid #222}
-.side-header{padding:12px 16px;font-size:13px;font-weight:700}
-.side-then{background:#2a0808;color:#ff6666;border-bottom:2px solid #aa2222}
-.side-now{background:#08082a;color:#6699ff;border-bottom:2px solid #2222aa}
-.side-real{background:#082a08;color:#66ff66;border-bottom:2px solid #22aa22}
+.side-header{padding:12px 16px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.side-header button{background:none;border:none;color:#888;cursor:pointer;font-size:11px;padding:4px 8px;border-radius:4px}
+.side-header button:hover{background:#2a2a2a;color:#aaa}
+.side-left{background:#2a0808;color:#ff6666;border-bottom:2px solid #aa2222}
+.side-center{background:#08082a;color:#6699ff;border-bottom:2px solid #2222aa}
+.side-right{background:#082a08;color:#66ff66;border-bottom:2px solid #22aa22}
 .side-search{padding:8px;border-bottom:1px solid #222;display:flex;gap:6px}
 .side-search input{flex:1;background:#161616;border:1px solid #333;border-radius:6px;padding:8px 10px;color:#eee;font-size:12px;outline:none}
 .side-search input:focus{border-color:#e94560}
 .sbtn{background:#e94560;color:#fff;border:none;border-radius:6px;padding:8px 12px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap}
 .sbtn:hover{background:#c73652}
 .sbtn:disabled{opacity:.4;cursor:not-allowed}
+.side-desc{padding:6px 10px;font-size:10px;color:#888;border-bottom:1px solid #222;line-height:1.5}
 .side-grid{display:grid;grid-template-columns:1fr;gap:5px;padding:6px;max-height:200px;overflow-y:auto;border-bottom:1px solid #222}
 .vcard{background:#161616;border:1px solid #2a2a2a;border-radius:6px;overflow:hidden;cursor:pointer;transition:border-color .15s}
 .vcard:hover{border-color:#e94560}
@@ -39,19 +42,19 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 .sent-hdr{padding:5px 10px;font-size:10px;color:#888;background:#0a0a0a;border-bottom:1px solid #111;font-style:italic}
 .sent{display:flex;gap:7px;padding:6px 10px;cursor:pointer;border-bottom:1px solid #0f0f0f;transition:background .1s}
 .sent:hover{background:#1a1a1a}
-.sent.sel-a{background:#1a0808;border-left:3px solid #ff4444}
-.sent.sel-b{background:#08081a;border-left:3px solid #4466ff}
-.sent.sel-c{background:#081a08;border-left:3px solid #44ff44}
+.sent.sel-left{background:#1a0808;border-left:3px solid #ff4444}
+.sent.sel-center{background:#08081a;border-left:3px solid #4466ff}
+.sent.sel-right{background:#081a08;border-left:3px solid #44ff44}
 .sent .ts{color:#888;font-size:9px;font-family:monospace;flex-shrink:0;min-width:34px;padding-top:2px}
 .sent .tx{font-size:11px;color:#ccc;line-height:1.4}
 .side-stat{padding:6px 10px;font-size:11px;min-height:28px;color:#888}
 .side-stat.ok{color:#5dbb6f;background:#0a1a0a}
 .side-stat.err{color:#e05252;background:#1a0a0a}
 .side-stat.info{color:#7eb3ff;background:#0a0f1a}
-.sel-disp{padding:7px 10px;font-size:11px;display:none;font-style:italic;border-top:1px solid #333}
-.sel-disp.a{background:#1a0808;color:#ffaaaa;border-top-color:#aa2222}
-.sel-disp.b{background:#08081a;color:#aaaaff;border-top-color:#2222aa}
-.sel-disp.c{background:#081a08;color:#aaffaa;border-top-color:#22aa22}
+.sel-disp{padding:7px 10px;font-size:11px;display:none;font-style:italic;border-top:1px solid #333;background:#1a0a0a}
+.sel-disp.left{background:#1a0808;color:#ffaaaa;border-top-color:#aa2222}
+.sel-disp.center{background:#08081a;color:#aaaaff;border-top-color:#2222aa}
+.sel-disp.right{background:#081a08;color:#aaffaa;border-top-color:#22aa22}
 .empty{padding:16px;color:#555;font-size:11px;text-align:center}
 .build-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
 .btn-green{background:#1a7a3c;color:#fff;border:none;border-radius:8px;padding:11px 22px;font-size:14px;font-weight:700;cursor:pointer}
@@ -66,6 +69,8 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 .info{background:#0d1b2a;color:#7eb3ff;border:1px solid #1e3a5f;display:block}
 .reel-wrap{text-align:center}
 .reel-wrap video{max-width:300px;border-radius:8px;display:block;margin:0 auto 10px}
+.label-input{background:#161616;border:1px solid #333;border-radius:6px;padding:4px 8px;color:#eee;font-size:11px;width:100%;outline:none}
+.label-input:focus{border-color:#e94560}
 ::-webkit-scrollbar{width:4px}
 ::-webkit-scrollbar-track{background:#111}
 ::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
@@ -73,57 +78,69 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 </head>
 <body>
 <header>
-  <span>🎭</span><h1>Hypocrisy Factory</h1>
-  <span style="color:#888;font-size:13px">3-Part Reel Builder</span>
+  <span>🎬</span><h1>Investigative Reel Editor</h1>
+  <span style="color:#888;font-size:13px">3-Statement Contradiction Builder</span>
   <span id="api-status">⚪ connecting...</span>
 </header>
 <div class="wrap">
 <div class="card">
-  <h2><div class="num">1</div> Search for THEN, NOW, and REALITY</h2>
+  <h2><div class="num">1</div> Search for Evidence Across 3 Statements</h2>
   <div class="tip">
-    🔴 <b>THEN</b> — what they promised/claimed<br>
-    🔵 <b>NOW</b> — the contradiction (what they say/do now)<br>
-    🟢 <b>REALITY</b> — evidence/proof (what actually happened)<br>
-    Each side searches YouTube. Click a video → load transcript → click sentence to select.
+    📌 <b>LEFT</b> — A verified statement by the target person<br>
+    📌 <b>CENTER</b> — Another statement/action by the SAME speaker that may contradict it<br>
+    📌 <b>RIGHT</b> — Supporting evidence (news, stats, documents, footage, etc.)<br>
+    Each side searches YouTube independently. Click video → transcription loads → select sentences.
   </div>
   <div class="editor">
     <div class="side">
-      <div class="side-header side-then">📅 THEN — Promise/Claim</div>
-      <div class="side-search">
-        <input type="text" id="q-a" placeholder="search..." onkeydown="if(event.key==='Enter')searchSide('a')"/>
-        <button class="sbtn" onclick="searchSide('a')" id="sbtn-a">🔍</button>
+      <div class="side-header side-left">
+        <span>📌 Statement A</span>
+        <button onclick="editLabel('left')">✏️</button>
       </div>
-      <div id="stat-a" class="side-stat"></div>
-      <div id="grid-a" class="side-grid"><div class="empty">Search</div></div>
-      <div id="list-a" class="sent-list"><div class="empty">Click video</div></div>
-      <div id="sel-a" class="sel-disp a"></div>
+      <div class="side-desc">A verified statement spoken by the target person. May be a promise, accusation, opinion, denial, policy position, endorsement, criticism, prediction, or declaration.</div>
+      <div class="side-search">
+        <input type="text" id="q-left" placeholder="search YouTube..." onkeydown="if(event.key==='Enter')searchSide('left')"/>
+        <button class="sbtn" onclick="searchSide('left')" id="sbtn-left">🔍</button>
+      </div>
+      <div id="stat-left" class="side-stat"></div>
+      <div id="grid-left" class="side-grid"><div class="empty">Search to begin</div></div>
+      <div id="list-left" class="sent-list"><div class="empty">Click video</div></div>
+      <div id="sel-left" class="sel-disp left"></div>
     </div>
     <div class="side">
-      <div class="side-header side-now">📅 NOW — Contradiction</div>
-      <div class="side-search">
-        <input type="text" id="q-b" placeholder="search..." onkeydown="if(event.key==='Enter')searchSide('b')"/>
-        <button class="sbtn" onclick="searchSide('b')" id="sbtn-b">🔍</button>
+      <div class="side-header side-center">
+        <span>📌 Statement B</span>
+        <button onclick="editLabel('center')">✏️</button>
       </div>
-      <div id="stat-b" class="side-stat"></div>
-      <div id="grid-b" class="side-grid"><div class="empty">Search</div></div>
-      <div id="list-b" class="sent-list"><div class="empty">Click video</div></div>
-      <div id="sel-b" class="sel-disp b"></div>
+      <div class="side-desc">Another verified statement or action by the SAME SPEAKER that may contradict, reverse, weaken, or challenge the first statement.</div>
+      <div class="side-search">
+        <input type="text" id="q-center" placeholder="search YouTube..." onkeydown="if(event.key==='Enter')searchSide('center')"/>
+        <button class="sbtn" onclick="searchSide('center')" id="sbtn-center">🔍</button>
+      </div>
+      <div id="stat-center" class="side-stat"></div>
+      <div id="grid-center" class="side-grid"><div class="empty">Search to begin</div></div>
+      <div id="list-center" class="sent-list"><div class="empty">Click video</div></div>
+      <div id="sel-center" class="sel-disp center"></div>
     </div>
     <div class="side">
-      <div class="side-header side-real">🎬 REALITY — Evidence</div>
-      <div class="side-search">
-        <input type="text" id="q-c" placeholder="search..." onkeydown="if(event.key==='Enter')searchSide('c')"/>
-        <button class="sbtn" onclick="searchSide('c')" id="sbtn-c">🔍</button>
+      <div class="side-header side-right">
+        <span>📌 Supporting Evidence</span>
+        <button onclick="editLabel('right')">✏️</button>
       </div>
-      <div id="stat-c" class="side-stat"></div>
-      <div id="grid-c" class="side-grid"><div class="empty">Search</div></div>
-      <div id="list-c" class="sent-list"><div class="empty">Click video</div></div>
-      <div id="sel-c" class="sel-disp c"></div>
+      <div class="side-desc">Independent evidence for context or proof. May contain news footage, statistics, documents, court decisions, hospital footage, protests, infrastructure, newspapers, images, charts, B-roll, interviews, or fact-checks.</div>
+      <div class="side-search">
+        <input type="text" id="q-right" placeholder="search YouTube..." onkeydown="if(event.key==='Enter')searchSide('right')"/>
+        <button class="sbtn" onclick="searchSide('right')" id="sbtn-right">🔍</button>
+      </div>
+      <div id="stat-right" class="side-stat"></div>
+      <div id="grid-right" class="side-grid"><div class="empty">Search to begin</div></div>
+      <div id="list-right" class="sent-list"><div class="empty">Click video</div></div>
+      <div id="sel-right" class="sel-disp right"></div>
     </div>
   </div>
   <div class="build-row">
     <button class="btn-green" id="build-btn" onclick="buildReel()" disabled>🎬 Build Reel</button>
-    <span id="build-hint" style="font-size:12px;color:#888">Select sentences from all 3 sides</span>
+    <span id="build-hint" style="font-size:12px;color:#888">Select sentences from all 3 statements</span>
   </div>
   <div id="b-stat" class="status"></div>
 </div>
@@ -142,128 +159,157 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 </div>
 <script>
 const API=window.location.port==="8000"?window.location.origin:"http://localhost:8000";
-let selA=null,selB=null,selC=null,reelId=null,reelPath=null;
-let entA="",entB="",entC="";
+let selLeft=null,selCenter=null,selRight=null,reelId=null,reelPath=null;
+let entLeft="",entCenter="",entRight="";
+let labels={left:"Statement A",center:"Statement B",right:"Supporting Evidence"};
 
 async function checkAPI(){
   try{const r=await fetch(API+"/");if(r.ok){ss("api-status","🟢 Connected","#5dbb6f")}}
   catch{ss("api-status","🔴 Offline","#e05252")}
 }
-function ss(id,t,c){const e=document.getElementById(id);e.textContent=t;if(c)e.style.color=c}
+function ss(id,txt,col){const e=document.getElementById(id);if(e){e.textContent=txt;if(col)e.style.color=col}}
+function setStatus(id,msg,type){const e=document.getElementById(id);if(!e)return;e.textContent=msg;e.className="status "+type;e.style.display=msg?"block":"none"}
 
-async function searchSide(slot){
-  const q=document.getElementById("q-"+slot).value.trim();
-  if(!q){alert("Type keywords first");return}
-  const stop=new Set(["about","and","the","for","on","in","of","to","with","vs","by","says","said"]);
-  const ent=q.split(" ").filter(w=>!stop.has(w.toLowerCase())).slice(0,3).join(" ");
-  if(slot==="a")entA=ent;else if(slot==="b")entB=ent;else entC=ent;
-  const btn=document.getElementById("sbtn-"+slot);
-  btn.innerHTML="<span class='spin'></span>";btn.disabled=true;
-  setStat(slot,"Searching...","info");
-  document.getElementById("grid-"+slot).innerHTML="<div class='empty'>Searching...</div>";
-  try{
-    const r=await fetch(API+"/search?q="+encodeURIComponent(q)+"&max_results=8");
-    const d=await r.json();
-    if(!d.results||!d.results.length){setStat(slot,"No results","err");btn.innerHTML="🔍";btn.disabled=false;return}
-    setStat(slot,"Found "+d.count+" videos","ok");
-    renderGrid(slot,d.results);
-  }catch(e){setStat(slot,"Error: "+e.message,"err")}
-  finally{btn.innerHTML="🔍";btn.disabled=false}
+function editLabel(side){
+  const oldLabel=labels[side];
+  const newLabel=prompt(`Edit label for ${side}:`,oldLabel);
+  if(newLabel && newLabel.trim()){
+    labels[side]=newLabel.trim();
+    updateLabels();
+  }
 }
 
-function renderGrid(slot,videos){
-  const g=document.getElementById("grid-"+slot);g.innerHTML="";
-  videos.forEach(v=>{
-    const c=document.createElement("div");c.className="vcard";
-    const news=v.trust_score>=0.80?" ✓":"";
-    c.innerHTML="<img src='"+v.thumbnail+"' onerror=\"this.src='https://img.youtube.com/vi/"+v.video_id+"/mqdefault.jpg'\"><div class='vcard-body'><div class='vcard-title'>"+esc(v.title)+"</div><div class='vcard-meta'>"+esc(v.uploader)+news+" · "+v.duration_str+"</div></div>";
-    c.onclick=function(){loadVideo(slot,v,this)};
-    g.appendChild(c);
+function updateLabels(){
+  document.querySelectorAll(".side-header").forEach(h=>{
+    if(h.classList.contains("side-left")) h.innerHTML=`<span>📌 ${labels.left}</span><button onclick="editLabel('left')">✏️</button>`;
+    else if(h.classList.contains("side-center")) h.innerHTML=`<span>📌 ${labels.center}</span><button onclick="editLabel('center')">✏️</button>`;
+    else if(h.classList.contains("side-right")) h.innerHTML=`<span>📌 ${labels.right}</span><button onclick="editLabel('right')">✏️</button>`;
   });
 }
 
-async function loadVideo(slot,video,card){
-  card.style.opacity="0.5";card.style.pointerEvents="none";
-  const listEl=document.getElementById("list-"+slot);
-  listEl.innerHTML="<div style='padding:16px;color:#7eb3ff;text-align:center'>Transcribing...<br>1-3 min</div>";
-  setStat(slot,"Transcribing...","info");
-  const entity=slot==="a"?(entA||"politician"):slot==="b"?(entB||"politician"):(entC||"politician");
+async function searchSide(side){
+  const inp=document.getElementById(`q-${side}`);
+  if(!inp.value.trim()){setStatus("b-stat","Enter search query","err");return}
+  const btn=document.getElementById(`sbtn-${side}`);
+  btn.innerHTML='<span class="spin"></span>';
+  btn.disabled=true;
   try{
-    const r=await fetch(API+"/ingest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({entity,url:video.url})});
+    const r=await fetch(`${API}/search?q=${encodeURIComponent(inp.value)}&max_results=8`);
     const d=await r.json();
-    if(!d.statements_saved){setStat(slot,"No speech found","err");card.style.opacity="1";card.style.pointerEvents="auto";return}
-    const sr=await fetch(API+"/statements?entity="+encodeURIComponent(entity)+"&limit=500");
-    const all=await sr.json();
-    const these=all.filter(s=>(s.source_url&&s.source_url.includes(video.video_id))||(s.video_path&&s.video_path.includes(video.video_id)));
-    const toShow=these.length>0?these:all.slice(-Math.min(d.statements_saved,all.length));
-    setStat(slot,"✅ "+toShow.length+" statements","ok");
-    renderSents(slot,toShow);
-  }catch(e){setStat(slot,"Error: "+e.message,"err")}
-  finally{card.style.opacity="1";card.style.pointerEvents="auto"}
+    const grid=document.getElementById(`grid-${side}`);
+    if(!d.results || d.results.length===0){grid.innerHTML='<div class="empty">No videos found</div>';return}
+    grid.innerHTML=d.results.map((v,i)=>`
+      <div class="vcard" onclick="loadVideo('${side}',${i})">
+        <img src="${v.thumbnail||'data:image/svg+xml,%3Csvg/%3E'}" alt="">
+        <div class="vcard-body">
+          <div class="vcard-title">${(v.title||'').substring(0,50)}</div>
+          <div class="vcard-meta">${v.duration||'?'} • ${v.channel||'Unknown'}</div>
+        </div>
+      </div>
+    `).join('');
+  }catch(e){setStatus("b-stat","Search error: "+e.message,"err")}
+  finally{btn.disabled=false;btn.textContent='🔍'}
 }
 
-function renderSents(slot,stmts){
-  const el=document.getElementById("list-"+slot);el.innerHTML="";
-  if(!stmts||!stmts.length){el.innerHTML="<div class='empty'>No statements</div>";return}
-  const h=document.createElement("div");h.className="sent-hdr";
-  h.textContent=stmts.length+" statements";el.appendChild(h);
-  stmts.forEach(s=>{
-    const ts=s.video_timestamp!=null?Math.floor(s.video_timestamp/60)+":"+String(Math.floor(s.video_timestamp%60)).padStart(2,"0"):"--:--";
-    const d=document.createElement("div");d.className="sent";
-    d.innerHTML="<span class='ts'>"+ts+"</span><span class='tx'>"+esc(s.text)+"</span>";
-    d.onclick=function(){pickSent(slot,this,s)};
-    el.appendChild(d);
-  });
+async function loadVideo(side,idx){
+  const inp=document.getElementById(`q-${side}`);
+  const q=inp.value.trim();
+  if(!q)return;
+  const stat=document.getElementById(`stat-${side}`);
+  stat.textContent='⏳ ingesting...';
+  stat.className='side-stat info';
+  try{
+    const r=await fetch(`${API}/search?q=${encodeURIComponent(q)}&max_results=8`);
+    const d=await r.json();
+    if(!d.results || !d.results[idx])return;
+    const vid=d.results[idx];
+    if(side==="left") entLeft=vid.channel||"Unknown";
+    else if(side==="center") entCenter=vid.channel||"Unknown";
+    else entRight=vid.channel||"Unknown";
+    const ir=await fetch(`${API}/ingest`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:vid.url,entity:vid.channel||"Unknown"})});
+    const id=await ir.json();
+    const sr=await fetch(`${API}/statements?entity=${encodeURIComponent(vid.channel||"Unknown")}&limit=50`);
+    const stmts=await sr.json();
+    const list=document.getElementById(`list-${side}`);
+    if(!stmts || stmts.length===0){list.innerHTML='<div class="empty">No statements</div>';stat.textContent='';stat.className='side-stat';return}
+    list.innerHTML=stmts.map(s=>`
+      <div class="sent" onclick="pickSent('${side}','${s.id}','${(s.text||'').replace(/'/g,"\\'")}','${s.video_timestamp||0}','${s.video_timestamp_end||0}','${(s.video_path||'').replace(/'/g,"\\'")}','${s.source_url||''}')">
+        <span class="ts">${s.video_timestamp?s.video_timestamp.toFixed(1)+'s':'--'}</span>
+        <span class="tx">${(s.text||'').substring(0,80)}</span>
+      </div>
+    `).join('');
+    stat.textContent=stmts.length+' statements loaded';
+    stat.className='side-stat ok';
+  }catch(e){
+    stat.textContent='Error: '+e.message;
+    stat.className='side-stat err';
+  }
 }
 
-function pickSent(slot,el,stmt){
-  document.querySelectorAll("#list-"+slot+" .sent").forEach(e=>e.classList.remove("sel-a","sel-b","sel-c"));
-  el.classList.add("sel-"+slot);
-  const disp=document.getElementById("sel-"+slot);
-  disp.style.display="block";
-  disp.textContent=stmt.text;
-  const data={id:stmt.id,text:stmt.text,entity:stmt.entity,video_path:stmt.video_path,video_timestamp:stmt.video_timestamp,timestamp_end:stmt.video_timestamp_end,date:stmt.timestamp?stmt.timestamp.substring(0,4):"",slot};
-  if(slot==="a")selA=data;else if(slot==="b")selB=data;else selC=data;
-  const all=selA&&selB&&selC;
-  document.getElementById("build-btn").disabled=!all;
-  document.getElementById("build-hint").textContent=all?"✅ All 3 selected!":"Select sentences from all 3 sides";
+function pickSent(side,id,txt,ts,te,vp,url){
+  const list=document.getElementById(`list-${side}`);
+  const disp=document.getElementById(`sel-${side}`);
+  list.querySelectorAll('.sent').forEach(s=>s.classList.remove(`sel-${side}`));
+  if(side==="left"){selLeft={id,text:txt,video_timestamp:ts,timestamp_end:te,video_path:vp,source_url:url};list.querySelector(`[onclick*="${id}"]`)?.classList.add('sel-left');disp.textContent=txt.substring(0,100);disp.style.display='block'}
+  else if(side==="center"){selCenter={id,text:txt,video_timestamp:ts,timestamp_end:te,video_path:vp,source_url:url};list.querySelector(`[onclick*="${id}"]`)?.classList.add('sel-center');disp.textContent=txt.substring(0,100);disp.style.display='block'}
+  else{selRight={id,text:txt,video_timestamp:ts,timestamp_end:te,video_path:vp,source_url:url};list.querySelector(`[onclick*="${id}"]`)?.classList.add('sel-right');disp.textContent=txt.substring(0,100);disp.style.display='block'}
+  updateBuildBtn();
+}
+
+function updateBuildBtn(){
+  const btn=document.getElementById('build-btn');
+  btn.disabled=!(selLeft && selCenter && selRight);
+  const hint=document.getElementById('build-hint');
+  if(selLeft && selCenter && selRight) hint.textContent='All 3 statements selected. Ready to build.';
+  else hint.textContent='Select sentences from all 3 statements';
 }
 
 async function buildReel(){
-  if(!selA||!selB||!selC)return;
-  const entity=selA.entity||selB.entity||selC.entity||"politician";
-  setStat2("b-stat","🎬 Building reel...","info");
-  document.getElementById("build-btn").disabled=true;
+  if(!selLeft || !selCenter || !selRight){alert('Select all 3 statements');return}
+  const entity=entLeft || entCenter || entRight || 'Unknown';
+  const btn=document.getElementById('build-btn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spin"></span> Building...';
   try{
-    const r=await fetch(API+"/build_reel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stmt_a:selA,stmt_b:selB,stmt_c:selC,entity})});
+    const r=await fetch(API+"/build_reel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stmt_a:selLeft,stmt_b:selCenter,stmt_c:selRight,entity,labels})});
     const d=await r.json();
-    if(d.reel_path||d.filename){
-      reelId=d.reel_id;reelPath=d.reel_path;
-      document.getElementById("rvideo").src=API+"/media/"+d.filename;
-      document.getElementById("rinfo").textContent=d.size_kb+" KB";
-      document.getElementById("step3").style.display="block";
-      document.getElementById("step3").scrollIntoView({behavior:"smooth"});
-      setStat2("b-stat","✅ Reel ready!","ok");
-    }else{setStat2("b-stat","Build failed: "+(d.detail||d.error||"unknown"),"err")}
-  }catch(e){setStat2("b-stat","Error: "+e.message,"err")}
-  finally{document.getElementById("build-btn").disabled=false}
+    if(!r.ok) throw new Error(d.detail||"Build failed");
+    reelId=d.id;
+    reelPath=d.reel_path;
+    document.getElementById("rvideo").src=API+"/media/"+d.reel_path.split('/').pop();
+    document.getElementById("rinfo").textContent="Reel built: "+d.reel_path;
+    document.getElementById("step3").style.display="block";
+    document.getElementById("b-stat").style.display="none";
+    setStatus("b-stat","✅ Reel built successfully!","ok");
+  }catch(e){
+    setStatus("b-stat","Build error: "+e.message,"err");
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML='🎬 Build Reel';
+  }
 }
 
 async function publishReel(){
-  setStat2("p-stat","📤 Publishing...","info");
+  if(!reelId) return;
+  const btn=event.target;
+  btn.disabled=true;
+  btn.innerHTML='<span class="spin"></span> Publishing...';
   try{
-    const ep=reelId?API+"/publish/telegram/"+reelId:API+"/publish_file";
-    const body=reelId?null:JSON.stringify({filename:reelPath?reelPath.split("/").pop():""});
-    const r=await fetch(ep,{method:"POST",headers:body?{"Content-Type":"application/json"}:{},body});
+    const r=await fetch(`${API}/publish/telegram/${reelId}`,{method:"POST"});
     const d=await r.json();
-    if(d.status==="success")setStat2("p-stat","✅ Published!","ok");
-    else setStat2("p-stat","Failed: "+(d.reason||JSON.stringify(d)),"err");
-  }catch(e){setStat2("p-stat","Error: "+e.message,"err")}
+    if(!r.ok) throw new Error(d.detail||"Publish failed");
+    setStatus("p-stat","✅ Published to Telegram!","ok");
+  }catch(e){
+    setStatus("p-stat","Publish error: "+e.message,"err");
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML='📤 Publish to Telegram';
+  }
 }
-function dlReel(){if(!reelPath)return;const a=document.createElement("a");a.href=API+"/media/"+reelPath.split("/").pop();a.download=reelPath.split("/").pop();a.click()}
-function esc(s){return(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
-function setStat(slot,msg,type){const el=document.getElementById("stat-"+slot);el.textContent=msg;el.className="side-stat "+type}
-function setStat2(id,msg,type){const el=document.getElementById(id);if(!msg){el.className="status";el.textContent="";return}el.textContent=msg;el.className="status "+type}
+
+function dlReel(){
+  if(reelPath) window.open(API+"/media/"+reelPath.split('/').pop(),"_blank");
+}
 
 checkAPI();
 </script>

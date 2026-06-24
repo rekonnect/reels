@@ -94,10 +94,11 @@ class FindContradictionsRequest(BaseModel):
     entity:         str
 
 class BuildReelRequest(BaseModel):
-    stmt_a: dict   # THEN: {id, text, entity, video_path, video_timestamp}
-    stmt_b: dict   # NOW: {id, text, entity, video_path, video_timestamp, source}
-    stmt_c: dict = {}   # REALITY: {id, text, entity, video_path, video_timestamp, source}
+    stmt_a: dict   # Left: {id, text, entity, video_path, video_timestamp}
+    stmt_b: dict   # Center: {id, text, entity, video_path, video_timestamp, source}
+    stmt_c: dict = {}   # Right: {id, text, entity, video_path, video_timestamp, source}
     entity: str
+    labels: dict = {}  # {left: str, center: str, right: str} for custom labels
 
 
 # ── Health ────────────────────────────────────────────────────────────────────
@@ -289,15 +290,22 @@ def find_contradictions(req: FindContradictionsRequest, db: Session = Depends(ge
 @app.post("/build_reel")
 def build_reel_endpoint(req: BuildReelRequest, db: Session = Depends(get_db)):
     """
-    Build a 3-part reel from three statements: THEN → NOW → REALITY.
+    Build an investigative reel from three statements.
+    LEFT → CENTER → RIGHT with optional custom labels.
     Cuts real video clips if video_path + video_timestamp are available.
     """
     from app.reel.four_part_builder import build_four_part_reel, RED, BLUE, AMBER
 
-    stmt_a = req.stmt_a  # THEN
-    stmt_b = req.stmt_b  # NOW
-    stmt_c = req.stmt_c or {}  # REALITY
+    stmt_a = req.stmt_a  # LEFT
+    stmt_b = req.stmt_b  # CENTER
+    stmt_c = req.stmt_c or {}  # RIGHT
     entity = req.entity
+    labels = req.labels or {}
+    
+    # Get custom labels with fallbacks to neutral defaults
+    label_a = labels.get("left", "Statement A").upper()
+    label_b = labels.get("center", "Statement B").upper()
+    label_c = labels.get("right", "Supporting Evidence").upper()
 
     try:
         reel_path = build_four_part_reel(
@@ -307,7 +315,7 @@ def build_reel_endpoint(req: BuildReelRequest, db: Session = Depends(get_db)):
                 "timestamp":     stmt_a.get("video_timestamp") or 0,
                 "timestamp_end": stmt_a.get("timestamp_end"),
                 "date":          stmt_a.get("date",""),
-                "label":         "THE CLAIM",
+                "label":         label_a,
             },
             reality={
                 "text":          stmt_b.get("text",""),
@@ -315,7 +323,7 @@ def build_reel_endpoint(req: BuildReelRequest, db: Session = Depends(get_db)):
                 "timestamp":     stmt_b.get("video_timestamp") or 0,
                 "timestamp_end": stmt_b.get("timestamp_end"),
                 "date":          stmt_b.get("date",""),
-                "label":         "THE REALITY",
+                "label":         label_b,
             },
             evidence={
                 "text":          stmt_c.get("text",""),
@@ -323,7 +331,7 @@ def build_reel_endpoint(req: BuildReelRequest, db: Session = Depends(get_db)):
                 "timestamp":     stmt_c.get("video_timestamp") or 0,
                 "timestamp_end": stmt_c.get("timestamp_end"),
                 "date":          stmt_c.get("date",""),
-                "label":         "THE EVIDENCE",
+                "label":         label_c,
             },
             person_name=entity,
             closing_question="Same person.\nOpposite statements.\n\nYou decide.",

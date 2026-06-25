@@ -15,6 +15,12 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 .card h2{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 .num{background:#e94560;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;flex-shrink:0}
 .tip{background:#0d1b2a;border:1px solid #1e3a5f;border-radius:8px;padding:10px 14px;font-size:13px;color:#7eb3ff;margin-bottom:14px;line-height:1.6}
+.entity-select{background:#161616;border:1px solid #333;border-radius:8px;padding:12px;margin-bottom:16px}
+.entity-select label{display:block;font-size:12px;color:#aaa;margin-bottom:6px}
+.entity-select input{width:100%;background:#0f0f0f;border:1px solid #333;border-radius:6px;padding:10px;color:#eee;font-size:13px;outline:none}
+.entity-select input:focus{border-color:#e94560}
+.entity-display{font-size:11px;color:#888;margin-top:4px}
+.entity-display strong{color:#7eb3ff}
 .editor{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
 .side{background:#0f0f0f;border-radius:10px;overflow:hidden;border:1px solid #222}
 .side-header{padding:12px 16px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
@@ -37,7 +43,6 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 .vcard-body{padding:4px 6px}
 .vcard-title{font-size:10px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:2px}
 .vcard-meta{font-size:9px;color:#666}
-.tag-news{color:#5dbb6f;font-weight:700}
 .sent-list{max-height:200px;overflow-y:auto}
 .sent-hdr{padding:5px 10px;font-size:10px;color:#888;background:#0a0a0a;border-bottom:1px solid #111;font-style:italic}
 .sent{display:flex;gap:7px;padding:6px 10px;cursor:pointer;border-bottom:1px solid #0f0f0f;transition:background .1s}
@@ -69,8 +74,6 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 .info{background:#0d1b2a;color:#7eb3ff;border:1px solid #1e3a5f;display:block}
 .reel-wrap{text-align:center}
 .reel-wrap video{max-width:300px;border-radius:8px;display:block;margin:0 auto 10px}
-.label-input{background:#161616;border:1px solid #333;border-radius:6px;padding:4px 8px;color:#eee;font-size:11px;width:100%;outline:none}
-.label-input:focus{border-color:#e94560}
 ::-webkit-scrollbar{width:4px}
 ::-webkit-scrollbar-track{background:#111}
 ::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
@@ -84,12 +87,21 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 </header>
 <div class="wrap">
 <div class="card">
+  <h2><div class="num">0</div> Identify the Subject</h2>
+  <div class="entity-select">
+    <label>Who are you investigating? (e.g., "Bola Tinubu", "Joe Biden", "Kamala Harris")</label>
+    <input type="text" id="entity-input" placeholder="Enter full name or title..." />
+    <div class="entity-display" id="entity-info"></div>
+  </div>
+</div>
+
+<div class="card" id="search-card" style="display:none">
   <h2><div class="num">1</div> Search for Evidence Across 3 Statements</h2>
   <div class="tip">
-    📌 <b>LEFT</b> — A verified statement by the target person<br>
-    📌 <b>CENTER</b> — Another statement/action by the SAME speaker that may contradict it<br>
+    📌 <b>LEFT</b> — A verified statement by the subject<br>
+    📌 <b>CENTER</b> — Another statement/action by the SAME subject (may contradict it)<br>
     📌 <b>RIGHT</b> — Supporting evidence (news, stats, documents, footage, etc.)<br>
-    Each side searches YouTube independently. Click video → transcription loads → select sentences.
+    Search YouTube independently for each slot. Click video → transcription loads → select sentences.
   </div>
   <div class="editor">
     <div class="side">
@@ -97,7 +109,7 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
         <span>📌 Statement A</span>
         <button onclick="editLabel('left')">✏️</button>
       </div>
-      <div class="side-desc">A verified statement spoken by the target person. May be a promise, accusation, opinion, denial, policy position, endorsement, criticism, prediction, or declaration.</div>
+      <div class="side-desc">A verified statement spoken by the subject. May be a promise, accusation, opinion, denial, policy position, endorsement, criticism, prediction, or declaration.</div>
       <div class="side-search">
         <input type="text" id="q-left" placeholder="search YouTube..." onkeydown="if(event.key==='Enter')searchSide('left')"/>
         <button class="sbtn" onclick="searchSide('left')" id="sbtn-left">🔍</button>
@@ -112,7 +124,7 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
         <span>📌 Statement B</span>
         <button onclick="editLabel('center')">✏️</button>
       </div>
-      <div class="side-desc">Another verified statement or action by the SAME SPEAKER that may contradict, reverse, weaken, or challenge the first statement.</div>
+      <div class="side-desc">Another verified statement or action by the SAME SUBJECT that may contradict, reverse, weaken, or challenge the first statement.</div>
       <div class="side-search">
         <input type="text" id="q-center" placeholder="search YouTube..." onkeydown="if(event.key==='Enter')searchSide('center')"/>
         <button class="sbtn" onclick="searchSide('center')" id="sbtn-center">🔍</button>
@@ -144,6 +156,7 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
   </div>
   <div id="b-stat" class="status"></div>
 </div>
+
 <div class="card" id="step3" style="display:none">
   <h2><div class="num">2</div> Preview &amp; Publish</h2>
   <div class="reel-wrap">
@@ -159,8 +172,8 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 </div>
 <script>
 const API=window.location.port==="8000"?window.location.origin:"http://localhost:8000";
+let currentEntity="";
 let selLeft=null,selCenter=null,selRight=null,reelId=null,reelPath=null;
-let entLeft="",entCenter="",entRight="";
 let labels={left:"Statement A",center:"Statement B",right:"Supporting Evidence"};
 
 async function checkAPI(){
@@ -169,6 +182,37 @@ async function checkAPI(){
 }
 function ss(id,txt,col){const e=document.getElementById(id);if(e){e.textContent=txt;if(col)e.style.color=col}}
 function setStatus(id,msg,type){const e=document.getElementById(id);if(!e)return;e.textContent=msg;e.className="status "+type;e.style.display=msg?"block":"none"}
+
+// Entity selection
+document.getElementById("entity-input").addEventListener("keydown", e=>{if(e.key==="Enter") setEntity()});
+document.getElementById("entity-input").addEventListener("blur", setEntity);
+
+function setEntity(){
+  const inp=document.getElementById("entity-input");
+  const entity=inp.value.trim();
+  if(!entity){
+    document.getElementById("search-card").style.display="none";
+    document.getElementById("entity-info").textContent="";
+    return;
+  }
+  currentEntity=entity;
+  document.getElementById("entity-info").innerHTML=`<strong>Subject:</strong> ${entity}`;
+  document.getElementById("search-card").style.display="block";
+  resetSelections();
+}
+
+function resetSelections(){
+  selLeft=selCenter=selRight=null;
+  ["left","center","right"].forEach(s=>{
+    document.getElementById(`q-${s}`).value="";
+    document.getElementById(`grid-${s}`).innerHTML='<div class="empty">Search to begin</div>';
+    document.getElementById(`list-${s}`).innerHTML='<div class="empty">Click video</div>';
+    document.getElementById(`sel-${s}`).style.display="none";
+    document.getElementById(`stat-${s}`).textContent="";
+    document.getElementById(`stat-${s}`).className="side-stat";
+  });
+  updateBuildBtn();
+}
 
 function editLabel(side){
   const oldLabel=labels[side];
@@ -188,6 +232,7 @@ function updateLabels(){
 }
 
 async function searchSide(side){
+  if(!currentEntity){alert("Enter subject name first");return}
   const inp=document.getElementById(`q-${side}`);
   if(!inp.value.trim()){setStatus("b-stat","Enter search query","err");return}
   const btn=document.getElementById(`sbtn-${side}`);
@@ -212,6 +257,7 @@ async function searchSide(side){
 }
 
 async function loadVideo(side,idx){
+  if(!currentEntity){alert("Enter subject name first");return}
   const inp=document.getElementById(`q-${side}`);
   const q=inp.value.trim();
   if(!q)return;
@@ -223,12 +269,10 @@ async function loadVideo(side,idx){
     const d=await r.json();
     if(!d.results || !d.results[idx])return;
     const vid=d.results[idx];
-    if(side==="left") entLeft=vid.channel||"Unknown";
-    else if(side==="center") entCenter=vid.channel||"Unknown";
-    else entRight=vid.channel||"Unknown";
-    const ir=await fetch(`${API}/ingest`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:vid.url,entity:vid.channel||"Unknown"})});
+    const ir=await fetch(`${API}/ingest`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:vid.url,entity:currentEntity})});
     const id=await ir.json();
-    const sr=await fetch(`${API}/statements?entity=${encodeURIComponent(vid.channel||"Unknown")}&limit=50`);
+    if(id.error){stat.textContent="Ingest error: "+id.error;stat.className='side-stat err';return}
+    const sr=await fetch(`${API}/statements?entity=${encodeURIComponent(currentEntity)}&limit=50`);
     const stmts=await sr.json();
     const list=document.getElementById(`list-${side}`);
     if(!stmts || stmts.length===0){list.innerHTML='<div class="empty">No statements</div>';stat.textContent='';stat.className='side-stat';return}
@@ -247,6 +291,7 @@ async function loadVideo(side,idx){
 }
 
 function pickSent(side,id,txt,ts,te,vp,url){
+  if(!currentEntity)return;
   const list=document.getElementById(`list-${side}`);
   const disp=document.getElementById(`sel-${side}`);
   list.querySelectorAll('.sent').forEach(s=>s.classList.remove(`sel-${side}`));
@@ -266,12 +311,11 @@ function updateBuildBtn(){
 
 async function buildReel(){
   if(!selLeft || !selCenter || !selRight){alert('Select all 3 statements');return}
-  const entity=entLeft || entCenter || entRight || 'Unknown';
   const btn=document.getElementById('build-btn');
   btn.disabled=true;
   btn.innerHTML='<span class="spin"></span> Building...';
   try{
-    const r=await fetch(API+"/build_reel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stmt_a:selLeft,stmt_b:selCenter,stmt_c:selRight,entity,labels})});
+    const r=await fetch(API+"/build_reel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stmt_a:selLeft,stmt_b:selCenter,stmt_c:selRight,entity:currentEntity,labels})});
     const d=await r.json();
     if(!r.ok) throw new Error(d.detail||"Build failed");
     reelId=d.id;

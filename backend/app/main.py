@@ -127,7 +127,19 @@ def list_statements(
     limit:  int = 200,
     db: Session = Depends(get_db),
 ):
-    """List statements, optionally filtered by entity name."""
+    """
+    List statements, filtered by ENTITY (speaker name).
+    
+    Query parameters:
+    - entity: Speaker/subject name (e.g., "Bola Tinubu")
+    - limit: Maximum statements to return (default: 200)
+    
+    Returns: Statements from any video where this entity is speaking.
+    
+    Example:
+    GET /statements?entity=Bola%20Tinubu&limit=50
+    Returns all statements from "Bola Tinubu" across all ingested videos.
+    """
     q = db.query(Statement)
     if entity:
         q = q.filter(Statement.entity.ilike(f"%{entity}%"))
@@ -151,8 +163,21 @@ def list_statements(
 @app.post("/ingest")
 def ingest_video(req: IngestRequest, db: Session = Depends(get_db)):
     """
-    Download + transcribe a video for an entity.
-    If no URL provided, searches YouTube automatically.
+    Download, transcribe, and extract statements from a video for a specific entity.
+    
+    The entity parameter is the SPEAKER's name (e.g., "Bola Tinubu"), not the video channel.
+    
+    Flow:
+    1. Download video from URL
+    2. Transcribe entire audio with Whisper
+    3. Apply speaker diarization to extract only sentences where ENTITY is speaking
+    4. Save statements with entity metadata
+    5. Return count of statements saved
+    
+    Example:
+    - URL: "https://www.youtube.com/watch?v=..." (BBC News channel)
+    - Entity: "Bola Tinubu" (the speaker we're interested in)
+    - Result: Statements saved with entity="Bola Tinubu"
     """
     entity = req.entity.strip()
     url    = req.url.strip() if req.url else None

@@ -1,0 +1,382 @@
+"""
+investigation_router.py - Investigation API endpoints.
+
+This module provides FastAPI endpoints for managing investigations through their lifecycle.
+"""
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from typing import List, Dict, Any
+
+from backend.app.db import SessionLocal
+from backend.app.services.investigation import InvestigationService
+from backend.app.orchestration.investigation_orchestrator import InvestigationOrchestrator
+from backend.app.orchestration.context_manager import InvestigationContextManager
+from backend.app.orchestration.stage_transition import StageTransitionService
+
+# Create router
+router = APIRouter(prefix="/investigations", tags=["investigations"])
+
+# Dependency
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+@router.post("/")
+def create_investigation(
+    investigation_data: Dict[str, Any],
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Create a new investigation.
+
+    Request Body:
+    {
+        "subject": "Subject name",
+        "heading": "Investigation heading",
+        "description": "Optional description",
+        "priority": 1-5,
+        "topics": [{"topic": "Topic 1", "weight": 1.0}],
+        "keywords": [{"keyword": "Keyword 1", "is_primary": true}],
+        "entities": [{"entity_name": "Entity 1", "entity_type": "person"}],
+        "platforms": [{"platform": "youtube", "priority": 1}],
+        "sources": [{"source_name": "Source 1", "trust_score": 0.9}]
+    }
+
+    Returns:
+    {
+        "success": true,
+        "investigation_id": 123,
+        "status": "draft",
+        "message": "Investigation created successfully"
+    }
+    """
+    try:
+        investigation = InvestigationService.create_investigation(investigation_data, db)
+
+        return {
+            "success": True,
+            "investigation_id": investigation.id,
+            "status": investigation.status,
+            "message": "Investigation created successfully"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.get("/{investigation_id}")
+def get_investigation(
+    investigation_id: int,
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Get investigation details.
+
+    Returns:
+    {
+        "id": 123,
+        "subject": "Subject name",
+        "heading": "Investigation heading",
+        "status": "draft",
+        "current_stage": "acquisition",
+        "priority": 1,
+        "progress_percentage": 10,
+        "progress_summary": {...},
+        "stage_history": [...]
+    }
+    """
+    try:
+        status = InvestigationService.get_investigation_status(investigation_id, db)
+        return status
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@router.post("/{investigation_id}/advance")
+def advance_investigation(
+    investigation_id: int,
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Advance investigation to next stage.
+
+    Returns:
+    {
+        "success": true,
+        "investigation_id": 123,
+        "new_status": "active",
+        "current_stage": "transcription",
+        "message": "Investigation advanced to transcription"
+    }
+    """
+    try:
+        investigation = InvestigationService.advance_investigation_stage(investigation_id, db)
+        orchestrator = InvestigationOrchestrator(investigation_id, db)
+
+        return {
+            "success": True,
+            "investigation_id": investigation.id,
+            "new_status": investigation.status,
+            "current_stage": orchestrator.get_current_stage(),
+            "message": f"Investigation advanced to {orchestrator.get_current_stage()}"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.get("/")
+def list_investigations(
+    status: str = None,
+    limit: int = 100,
+    db: Session = Depends(get_db)
+) -> List[Dict[str, Any]]:
+    """
+    List investigations with optional filtering.
+
+    Query Parameters:
+    - status: Filter by status (draft, active, etc.)
+    - limit: Maximum number of investigations to return
+
+    Returns:
+    [
+        {
+            "id": 123,
+            "subject": "Subject name",
+            "status": "draft",
+            "current_stage": "acquisition",
+            "priority": 1,
+            "progress": 10
+        }
+    ]
+    """
+    try:
+        investigations = InvestigationService.list_investigations(db, status, limit)
+        return investigations
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/{investigation_id}/topics")
+def add_investigation_topic(
+    investigation_id: int,
+    topic_data: Dict[str, Any],
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Add a topic to an investigation.
+
+    Request Body:
+    {
+        "topic": "Topic name",
+        "weight": 1.0
+    }
+
+    Returns:
+    {
+        "success": true,
+        "topic_id": 123,
+        "message": "Topic added successfully"
+    }
+    """
+    try:
+        topic = InvestigationService.add_investigation_topic(investigation_id, topic_data, db)
+
+        return {
+            "success": True,
+            "topic_id": topic.id,
+            "message": "Topic added successfully"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.post("/{investigation_id}/keywords")
+def add_investigation_keyword(
+    investigation_id: int,
+    keyword_data: Dict[str, Any],
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Add a keyword to an investigation.
+
+    Request Body:
+    {
+        "keyword": "Keyword text",
+        "is_primary": true,
+        "semantic_variants": ["variant1", "variant2"]
+    }
+
+    Returns:
+    {
+        "success": true,
+        "keyword_id": 123,
+        "message": "Keyword added successfully"
+    }
+    """
+    try:
+        keyword = InvestigationService.add_investigation_keyword(investigation_id, keyword_data, db)
+
+        return {
+            "success": True,
+            "keyword_id": keyword.id,
+            "message": "Keyword added successfully"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.post("/{investigation_id}/entities")
+def add_related_entity(
+    investigation_id: int,
+    entity_data: Dict[str, Any],
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Add a related entity to an investigation.
+
+    Request Body:
+    {
+        "entity_name": "Entity name",
+        "entity_type": "person/organization",
+        "relationship": "Description of relationship"
+    }
+
+    Returns:
+    {
+        "success": true,
+        "entity_id": 123,
+        "message": "Entity added successfully"
+    }
+    """
+    try:
+        entity = InvestigationService.add_related_entity(investigation_id, entity_data, db)
+
+        return {
+            "success": True,
+            "entity_id": entity.id,
+            "message": "Entity added successfully"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.post("/{investigation_id}/platforms")
+def add_investigation_platform(
+    investigation_id: int,
+    platform_data: Dict[str, Any],
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Add a platform to an investigation.
+
+    Request Body:
+    {
+        "platform": "youtube/twitter/etc",
+        "priority": 1
+    }
+
+    Returns:
+    {
+        "success": true,
+        "platform_id": 123,
+        "message": "Platform added successfully"
+    }
+    """
+    try:
+        platform = InvestigationService.add_investigation_platform(investigation_id, platform_data, db)
+
+        return {
+            "success": True,
+            "platform_id": platform.id,
+            "message": "Platform added successfully"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.post("/{investigation_id}/sources")
+def add_investigation_source(
+    investigation_id: int,
+    source_data: Dict[str, Any],
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Add a source to an investigation.
+
+    Request Body:
+    {
+        "source_name": "Source name",
+        "source_type": "news/official/etc",
+        "trust_score": 0.7,
+        "is_preferred": true
+    }
+
+    Returns:
+    {
+        "success": true,
+        "source_id": 123,
+        "message": "Source added successfully"
+    }
+    """
+    try:
+        source = InvestigationService.add_investigation_source(investigation_id, source_data, db)
+
+        return {
+            "success": True,
+            "source_id": source.id,
+            "message": "Source added successfully"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.get("/{investigation_id}/context")
+def get_investigation_context(
+    investigation_id: int,
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Get complete investigation context.
+
+    Returns:
+    {
+        "investigation_id": 123,
+        "subject": "Subject name",
+        "context": {...},
+        "stage_history": [...]
+    }
+    """
+    try:
+        orchestrator = InvestigationOrchestrator(investigation_id, db)
+        return {
+            "investigation_id": investigation_id,
+            "context": orchestrator.get_context()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@router.get("/{investigation_id}/progress")
+def get_investigation_progress(
+    investigation_id: int,
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Get investigation progress summary.
+
+    Returns:
+    {
+        "progress_percentage": 10,
+        "progress_summary": {
+            "videos_acquired": 0,
+            "statements_transcribed": 0,
+            "findings_generated": 0,
+            "evidence_collected": 0,
+            "reels_generated": 0,
+            "stages_completed": 0
+        }
+    }
+    """
+    try:
+        context_manager = InvestigationContextManager(investigation_id)
+        return {
+            "progress_percentage": StageTransitionService.get_stage_progress(
+                InvestigationOrchestrator(investigation_id, db).get_current_stage()
+            ),
+            "progress_summary": context_manager.get_progress_summary()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=str(e))

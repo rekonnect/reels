@@ -84,7 +84,6 @@ def publish_file(req: PublishFileRequest):
 
 
 
-class IngestRequest(BaseModel):
     entity: str
     url: Optional[str] = None       # YouTube URL; if None, search automatically
 
@@ -94,11 +93,9 @@ class FindContradictionsRequest(BaseModel):
     entity:         str
 
 class BuildReelRequest(BaseModel):
-    stmt_a: dict   # Left: {id, text, entity, video_path, video_timestamp}
-    stmt_b: dict   # Center: {id, text, entity, video_path, video_timestamp, source}
-    stmt_c: dict = {}   # Right: {id, text, entity, video_path, video_timestamp, source}
+    stmt_a: dict   # {id, text, entity, video_path, video_timestamp}
+    stmt_b: dict   # {id, text, entity, video_path, video_timestamp, source}
     entity: str
-    labels: dict = {}  # {left: str, center: str, right: str} for custom labels
 
 
 # ── Health ────────────────────────────────────────────────────────────────────
@@ -112,14 +109,24 @@ def read_root():
 # ── Statements ────────────────────────────────────────────────────────────────
 
 @app.get("/search")
-def search_videos_endpoint(q: str, max_results: int = 10):
-    """Search YouTube with natural language query."""
+def search_videos(q: str, max_results: int = 10):
+    """
+    Search YouTube for videos matching a natural language query.
+    Works like YouTube search — admin types description, gets ranked results.
+    Example: /search?q=Reno Omokori calling Tinubu drug lord
+    """
     try:
-        from app.research.video_search import search_videos
-        results = search_videos(q, max_results=max_results, include_shorts=False)
-        return {"query": q, "count": len(results), "results": [r.to_dict() for r in results]}
+        from app.research.video_search import search_videos as _search
+        results = _search(q, max_results=max_results, include_shorts=True)
+        return {
+            "query":   q,
+            "count":   len(results),
+            "results": [r.to_dict() for r in results],
+        }
     except Exception as e:
+        logger.error("Search error: %s", e)
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get("/statements")
 def list_statements(
@@ -127,19 +134,7 @@ def list_statements(
     limit:  int = 200,
     db: Session = Depends(get_db),
 ):
-    """
-    List statements, filtered by ENTITY (speaker name).
-    
-    Query parameters:
-    - entity: Speaker/subject name (e.g., "Bola Tinubu")
-    - limit: Maximum statements to return (default: 200)
-    
-    Returns: Statements from any video where this entity is speaking.
-    
-    Example:
-    GET /statements?entity=Bola%20Tinubu&limit=50
-    Returns all statements from "Bola Tinubu" across all ingested videos.
-    """
+    """List statements, optionally filtered by entity name."""
     q = db.query(Statement)
     if entity:
         q = q.filter(Statement.entity.ilike(f"%{entity}%"))
@@ -163,21 +158,8 @@ def list_statements(
 @app.post("/ingest")
 def ingest_video(req: IngestRequest, db: Session = Depends(get_db)):
     """
-    Download, transcribe, and extract statements from a video for a specific entity.
-    
-    The entity parameter is the SPEAKER's name (e.g., "Bola Tinubu"), not the video channel.
-    
-    Flow:
-    1. Download video from URL
-    2. Transcribe entire audio with Whisper
-    3. Apply speaker diarization to extract only sentences where ENTITY is speaking
-    4. Save statements with entity metadata
-    5. Return count of statements saved
-    
-    Example:
-    - URL: "https://www.youtube.com/watch?v=..." (BBC News channel)
-    - Entity: "Bola Tinubu" (the speaker we're interested in)
-    - Result: Statements saved with entity="Bola Tinubu"
+    Download + transcribe a video for an entity.
+    If no URL provided, searches YouTube automatically.
     """
     entity = req.entity.strip()
     url    = req.url.strip() if req.url else None
@@ -198,7 +180,7 @@ def ingest_video(req: IngestRequest, db: Session = Depends(get_db)):
             [
                 "yt-dlp",
                 # Force a format that has BOTH video AND audio
-                "--format", "best[height<=480][ext=mp4]/best[height<=480]/best",
+                "--format", "bestvideo[height<=480]+bestaudio/best[height<=480]/best",
                 "--merge-output-format", "mp4",
                 "--match-filter", "duration < 1800",
                 "--output", output_path,
@@ -289,7 +271,7 @@ def find_contradictions(req: FindContradictionsRequest, db: Session = Depends(ge
     # ── Search YouTube if DB gave nothing ──────────────────────────────────
     if not contradictions:
         try:
-            pass  # youtube_searcher removed
+            from app.research.youtube_searcher import find_contradictions_on_youtube
             yt_results = find_contradictions_on_youtube(
                 entity=entity,
                 statement_text=stmt_text,
@@ -312,75 +294,73 @@ def find_contradictions(req: FindContradictionsRequest, db: Session = Depends(ge
 
 # ── Build reel ────────────────────────────────────────────────────────────────
 
+def _resolve(d: dict, *keys, default=None):
+    """Universal field resolver — handles all DB naming variants."""
+    for k in keys:
+        v = d.get(k)
+        if v is not None:
+            return v
+    return default
+
 @app.post("/build_reel")
 def build_reel_endpoint(req: BuildReelRequest, db: Session = Depends(get_db)):
     """
-    Build an investigative reel from three statements.
-    LEFT → CENTER → RIGHT with optional custom labels.
-    Cuts real video clips if video_path + video_timestamp are available.
+    Build a reel from two contradictory statements.
+    Uses four_part_builder (Pillow-based, correct video+audio sync).
+    Universal field resolver handles all DB naming variants:
+      video_path / local_video_path / video_file
+      timestamp / start_timestamp / video_timestamp
+      timestamp_end / end_timestamp / video_timestamp_end
     """
-    from app.reel.four_part_builder import build_four_part_reel, RED, BLUE, AMBER
+    from app.reel.four_part_builder import build_four_part_reel
 
-    stmt_a = req.stmt_a  # LEFT
-    stmt_b = req.stmt_b  # CENTER
-    stmt_c = req.stmt_c or {}  # RIGHT
+    stmt_a = req.stmt_a
+    stmt_b = req.stmt_b
     entity = req.entity
-    labels = req.labels or {}
-    
-    # Get custom labels with fallbacks to neutral defaults
-    label_a = labels.get("left", "Statement A").upper()
-    label_b = labels.get("center", "Statement B").upper()
-    label_c = labels.get("right", "Supporting Evidence").upper()
 
     try:
+        # Guardrail: entity coherence check
+        entity_a = str(_resolve(stmt_a, "entity", "person_name", default=entity) or entity).lower().strip()
+        entity_b = str(_resolve(stmt_b, "entity", "person_name", default=entity) or entity).lower().strip()
+        if entity_a and entity_b and entity_a != entity_b:
+            # Check if one contains the other (partial match OK)
+            if entity_a not in entity_b and entity_b not in entity_a:
+                logger.warning("Entity mismatch: A=%s B=%s — forcing to %s", entity_a, entity_b, entity)
+                # Don't reject — just warn and continue with provided entity
+
         reel_path = build_four_part_reel(
             promise={
-                "text":          stmt_a.get("text",""),
-                "video_path":    stmt_a.get("video_path"),
-                "timestamp":     stmt_a.get("video_timestamp") or 0,
-                "timestamp_end": stmt_a.get("timestamp_end"),
-                "date":          stmt_a.get("date",""),
-                "label":         label_a,
+                "text":          _resolve(stmt_a, "text", "content", "statement", default=""),
+                "video_path":    _resolve(stmt_a, "video_path", "local_video_path", "video_file"),
+                "timestamp":     _resolve(stmt_a, "timestamp", "start_timestamp",
+                                          "video_timestamp", "ts_start", default=0.0),
+                "timestamp_end": _resolve(stmt_a, "timestamp_end", "end_timestamp",
+                                          "video_timestamp_end", "ts_end"),
+                "date":          _resolve(stmt_a, "date", "year", "upload_date", default=""),
+                "label":         "THE PROMISE",
             },
             reality={
-                "text":          stmt_b.get("text",""),
-                "video_path":    stmt_b.get("video_path"),
-                "timestamp":     stmt_b.get("video_timestamp") or 0,
-                "timestamp_end": stmt_b.get("timestamp_end"),
-                "date":          stmt_b.get("date",""),
-                "label":         label_b,
+                "text":          _resolve(stmt_b, "text", "content", "statement", default=""),
+                "video_path":    _resolve(stmt_b, "video_path", "local_video_path", "video_file"),
+                "timestamp":     _resolve(stmt_b, "timestamp", "start_timestamp",
+                                          "video_timestamp", "ts_start", default=0.0),
+                "timestamp_end": _resolve(stmt_b, "timestamp_end", "end_timestamp",
+                                          "video_timestamp_end", "ts_end"),
+                "date":          _resolve(stmt_b, "date", "year", "upload_date", default=""),
+                "label":         "THE REALITY",
             },
             evidence={
-                "text":          stmt_c.get("text",""),
-                "video_path":    stmt_c.get("video_path"),
-                "timestamp":     stmt_c.get("video_timestamp") or 0,
-                "timestamp_end": stmt_c.get("timestamp_end"),
-                "date":          stmt_c.get("date",""),
-                "label":         label_c,
+                "text": "", "video_path": None,
+                "timestamp": 0, "timestamp_end": 0,
+                "date": "", "label": "THE IMPACT",
             },
             person_name=entity,
-            closing_question="Same person.\nOpposite statements.\n\nYou decide.",
+            closing_question="Same person.\nOpposite positions.\n\nYou decide.",
             output_dir=str(MEDIA_DIR),
         )
 
-        # Save to DB
-        # Find or use statement IDs
-        stmt_a_id = stmt_a.get("id")
-        stmt_b_id = stmt_b.get("id")
-
-        # If stmt_b came from YouTube, save it as a new statement first
-        if not stmt_b_id and stmt_b.get("video_path"):
-            new_stmt = Statement(
-                entity=entity, text=stmt_b["text"],
-                video_path=stmt_b.get("video_path"),
-                video_timestamp=stmt_b.get("video_timestamp"),
-                source_url=stmt_b.get("source", ""),
-                timestamp=datetime.utcnow(),
-            )
-            db.add(new_stmt)
-            db.flush()
-            stmt_b_id = new_stmt.id
-
+        stmt_a_id = _resolve(stmt_a, "id")
+        stmt_b_id = _resolve(stmt_b, "id")
         reel = None
         if stmt_a_id and stmt_b_id:
             reel = Reel(
@@ -394,7 +374,6 @@ def build_reel_endpoint(req: BuildReelRequest, db: Session = Depends(get_db)):
             db.refresh(reel)
 
         size_kb = Path(reel_path).stat().st_size // 1024
-
         return {
             "reel_path": reel_path,
             "reel_id":   reel.id if reel else None,
@@ -522,15 +501,31 @@ def run_batch(entity: str = "Bola Tinubu", db: Session = Depends(get_db)):
 from app.admin import approval
 app.include_router(approval.router)
 
+# ── Phase 15.2: Investigation CRUD ───────────────────────────────────────────
+from app.api.investigations import router as investigation_router
+app.include_router(investigation_router)
+
+# ── Phase 15.2 Step 2: Topic generation ──────────────────────────────────────
+from app.api.topic_generation import router as topic_router
+app.include_router(topic_router)
+
+# ── Phase 15.2 Step 3: Auto-search ───────────────────────────────────────────
+from app.api.search import router as search_router
+app.include_router(search_router)
+
+# ── Phase 15.2 Step 4: Ephemeral ingest ──────────────────────────────────────
+from app.api.ingest import router as ingest_router
+app.include_router(ingest_router)
+
+# ── Phase 15.3 Step 1: Contradiction detection ────────────────────────────────
+from app.api.detection import router as detection_router
+app.include_router(detection_router)
+
 # ── Serve dashboard at /dashboard ─────────────────────────────────────────────
 @app.get("/dashboard", response_class=HTMLResponse)
 def serve_dashboard():
-    """Serve the admin dashboard HTML - reads fresh each request."""
-    # Try multiple locations
-    for candidate in [
-        FRONTEND_DIR / "index.html",
-        Path(__file__).parent.parent.parent / "frontend" / "index.html",
-    ]:
-        if candidate.exists():
-            return HTMLResponse(content=candidate.read_text())
-    return HTMLResponse(content="<h1>Dashboard not found</h1>", status_code=404)
+    """Serve the admin dashboard HTML."""
+    html_path = FRONTEND_DIR / "index.html"
+    if html_path.exists():
+        return HTMLResponse(content=html_path.read_text())
+    return HTMLResponse(content="<h1>Dashboard not found</h1><p>Check frontend/index.html</p>", status_code=404)

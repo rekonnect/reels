@@ -1,0 +1,11 @@
+fastapi
+
+
+
+python-dotenv
+
+uvicorn
+sqlalchemy
+pydantic
+python-dotenv
+requests

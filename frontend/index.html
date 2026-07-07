@@ -112,6 +112,7 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
       <div class="side-desc">A verified statement spoken by the subject. May be a promise, accusation, opinion, denial, policy position, endorsement, criticism, prediction, or declaration.</div>
       <div class="side-search">
         <input type="text" id="q-left" placeholder="search YouTube..." onkeydown="if(event.key==='Enter')searchSide('left')"/>
+        <input type="text" id="year-left" placeholder="Year (e.g., 2015)" style="width: 100px; margin-right: 6px;" onkeydown="if(event.key==='Enter')searchSide('left')"/>
         <button class="sbtn" onclick="searchSide('left')" id="sbtn-left">🔍</button>
       </div>
       <div id="stat-left" class="side-stat"></div>
@@ -127,6 +128,7 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
       <div class="side-desc">Another verified statement or action by the SAME SUBJECT that may contradict, reverse, weaken, or challenge the first statement.</div>
       <div class="side-search">
         <input type="text" id="q-center" placeholder="search YouTube..." onkeydown="if(event.key==='Enter')searchSide('center')"/>
+        <input type="text" id="year-center" placeholder="Year (e.g., 2020)" style="width: 100px; margin-right: 6px;" onkeydown="if(event.key==='Enter')searchSide('center')"/>
         <button class="sbtn" onclick="searchSide('center')" id="sbtn-center">🔍</button>
       </div>
       <div id="stat-center" class="side-stat"></div>
@@ -142,6 +144,7 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
       <div class="side-desc">Independent evidence for context or proof. May contain news footage, statistics, documents, court decisions, hospital footage, protests, infrastructure, newspapers, images, charts, B-roll, interviews, or fact-checks.</div>
       <div class="side-search">
         <input type="text" id="q-right" placeholder="search YouTube..." onkeydown="if(event.key==='Enter')searchSide('right')"/>
+        <input type="text" id="year-right" placeholder="Year (e.g., 2023)" style="width: 100px; margin-right: 6px;" onkeydown="if(event.key==='Enter')searchSide('right')"/>
         <button class="sbtn" onclick="searchSide('right')" id="sbtn-right">🔍</button>
       </div>
       <div id="stat-right" class="side-stat"></div>
@@ -173,6 +176,7 @@ header h1{font-size:18px;color:#e94560;font-weight:700}
 <script>
 const API=window.location.port==="8000"?window.location.origin:"http://localhost:8000";
 let currentEntity="";
+let currentYear="";
 let selLeft=null,selCenter=null,selRight=null,reelId=null,reelPath=null;
 let labels={left:"Statement A",center:"Statement B",right:"Supporting Evidence"};
 
@@ -186,6 +190,8 @@ function setStatus(id,msg,type){const e=document.getElementById(id);if(!e)return
 // Entity selection
 document.getElementById("entity-input").addEventListener("keydown", e=>{if(e.key==="Enter") setEntity()});
 document.getElementById("entity-input").addEventListener("blur", setEntity);
+document.getElementById("year-input").addEventListener("keydown", e=>{if(e.key==="Enter") setYear()});
+document.getElementById("year-input").addEventListener("blur", setYear);
 
 function setEntity(){
   const inp=document.getElementById("entity-input");
@@ -199,6 +205,13 @@ function setEntity(){
   document.getElementById("entity-info").innerHTML=`<strong>Subject:</strong> ${entity}`;
   document.getElementById("search-card").style.display="block";
   resetSelections();
+}
+
+function setYear(){
+  const inp=document.getElementById("year-input");
+  const year=inp.value.trim();
+  currentYear=year;
+  document.getElementById("year-info").textContent=year?`Target Year: ${year}`:"";
 }
 
 function resetSelections(){
@@ -239,7 +252,14 @@ async function searchSide(side){
   btn.innerHTML='<span class="spin"></span>';
   btn.disabled=true;
   try{
-    const r=await fetch(`${API}/search?q=${encodeURIComponent(inp.value)}&max_results=8`);
+    let query = inp.value.trim();
+    // Append localized year to query if specified (per-column year tracking)
+    const yearInp = document.getElementById(`year-${side}`);
+    const year = yearInp ? yearInp.value.trim() : '';
+    if(year) {
+      query = `${query} ${year}`;
+    }
+    const r=await fetch(`${API}/search?q=${encodeURIComponent(query)}&max_results=8`);
     const d=await r.json();
     const grid=document.getElementById(`grid-${side}`);
     if(!d.results || d.results.length===0){grid.innerHTML='<div class="empty">No videos found</div>';return}
@@ -270,6 +290,22 @@ async function loadVideo(side,idx){
     if(!d.results || !d.results[idx])return;
     const vid=d.results[idx];
     const ir=await fetch(`${API}/ingest`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:vid.url,entity:currentEntity})});
+
+    // Check if response is OK before trying to parse JSON
+    if(!ir.ok) {
+      const errorText = await ir.text();
+      let errorMsg = "Backend Server Error";
+      try {
+        const errorJson = JSON.parse(errorText);
+        errorMsg = errorJson.detail || errorMsg;
+      } catch {
+        errorMsg = `Backend Server Error (${ir.status}): ${errorText.substring(0,100)}`;
+      }
+      stat.textContent = errorMsg;
+      stat.className='side-stat err';
+      return;
+    }
+
     const id=await ir.json();
     if(id.error){stat.textContent="Ingest error: "+id.error;stat.className='side-stat err';return}
     const sr=await fetch(`${API}/statements?entity=${encodeURIComponent(currentEntity)}&limit=50`);

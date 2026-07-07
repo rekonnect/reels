@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hypocrisy Factory</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#0a0a0a;color:#eee;min-height:100vh}
+header{background:#111;padding:14px 24px;border-bottom:2px solid #e94560;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+header h1{font-size:18px;color:#e94560;font-weight:700}
+#api-status{margin-left:auto;font-size:12px;color:#888}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px}
+.card{background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:20px;margin-bottom:16px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.num{background:#e94560;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;flex-shrink:0}
+.tip{background:#0d1b2a;border:1px solid #1e3a5f;border-radius:8px;padding:10px 14px;font-size:13px;color:#7eb3ff;margin-bottom:12px;line-height:1.6}
+.search-row{display:flex;gap:8px}
+input[type=text]{flex:1;background:#0f0f0f;border:2px solid #333;border-radius:10px;padding:12px 16px;color:#eee;font-size:14px;outline:none;transition:border-color .2s}
+input[type=text]:focus{border-color:#e94560}
+input[type=text]::placeholder{color:#555}
+button{cursor:pointer;border:none;border-radius:8px;padding:10px 18px;font-size:13px;font-weight:600;transition:all .2s;white-space:nowrap}
+.btn-red{background:#e94560;color:#fff;padding:12px 22px;font-size:14px}
+.btn-red:hover{background:#c73652}
+.btn-gray{background:#2a2a2a;color:#ccc}
+.btn-gray:hover{background:#333}
+.btn-green{background:#1a7a3c;color:#fff}
+.btn-green:hover{background:#218838}
+button:disabled{opacity:.35;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:12px}
+.vcard{background:#0f0f0f;border:2px solid #2a2a2a;border-radius:10px;overflow:hidden;cursor:pointer;transition:all .2s;position:relative}
+.vcard:hover{border-color:#555;transform:translateY(-2px)}
+.vcard.busy{opacity:.6;pointer-events:none}
+.vcard img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#1a1a1a;display:block}
+.vcard-body{padding:8px 10px}
+.vcard-title{font-size:12px;font-weight:600;line-height:1.4;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vcard-meta{font-size:11px;color:#777;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.tag{padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700}
+.tag-news{background:#1a3a1a;color:#5dbb6f}
+.tag-short{background:#1a1a3a;color:#8888ee}
+.loading-bar{position:absolute;bottom:0;left:0;height:3px;background:#e94560;animation:lb 1.5s ease-in-out infinite}
+@keyframes lb{0%{width:0;left:0}50%{width:60%;left:20%}100%{width:0;left:100%}}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.col-header{padding:8px 12px;border-radius:8px 8px 0 0;font-size:12px;font-weight:700}
+.col-then{background:#2a0808;color:#ff6666;border:1px solid #aa2222;border-bottom:none}
+.col-now{background:#08082a;color:#6699ff;border:1px solid #2222aa;border-bottom:none}
+.col-title{font-size:10px;color:#888;padding:4px 12px;background:#0f0f0f;border-left:1px solid #333;border-right:1px solid #333;min-height:22px;font-style:italic}
+.sent-list{max-height:340px;overflow-y:auto;border:1px solid #333;border-top:none;border-radius:0 0 8px 8px;background:#0a0a0a}
+.sent{display:flex;gap:8px;padding:8px 10px;cursor:pointer;border-bottom:1px solid #111;transition:background .1s}
+.sent:hover{background:#1a1a1a}
+.sent.picked-a{background:#1a0808;border-left:3px solid #ff4444}
+.sent.picked-b{background:#08081a;border-left:3px solid #4466ff}
+.sent .ts{color:#888;font-size:10px;font-family:monospace;flex-shrink:0;min-width:38px;padding-top:2px}
+.sent .tx{font-size:12px;color:#ccc;line-height:1.5}
+.empty{padding:20px;color:#555;font-size:12px;text-align:center}
+.picked-display{border-radius:6px;padding:8px 12px;margin-top:6px;font-size:12px;line-height:1.5;display:none}
+.picked-a-display{background:#1a0808;border:1px solid #aa2222;color:#ffaaaa}
+.picked-b-display{background:#08081a;border:1px solid #2222aa;color:#aaaaff}
+.status{padding:10px 14px;border-radius:8px;font-size:13px;margin-top:10px;line-height:1.6;display:none;white-space:pre-wrap}
+.ok{background:#0d2b14;color:#5dbb6f;border:1px solid #1e5c30;display:block}
+.err{background:#2b0d0d;color:#e05252;border:1px solid #5c1e1e;display:block}
+.info{background:#0d1b2a;color:#7eb3ff;border:1px solid #1e3a5f;display:block}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #555;border-top-color:#e94560;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.reel-wrap{text-align:center}
+.reel-wrap video{max-width:300px;border-radius:8px;display:block;margin:0 auto 10px}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:#111}
+::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
+</style>
+</head>
+<body>
+<header>
+  <span>🎭</span><h1>Hypocrisy Factory</h1>
+  <span style="color:#888;font-size:13px">Investigative Video Editor</span>
+  <span id="api-status">⚪ connecting...</span>
+</header>
+<div class="wrap">
+<div class="card">
+  <h2><div class="num">1</div> Search — type keywords like YouTube</h2>
+  <div class="tip">
+    Type naturally. Examples:<br>
+    &bull; <b>Daniel Bwala Tinubu election stolen mandate</b><br>
+    &bull; <b>Reno Omokori Tinubu drug lord Chicago</b><br>
+    &bull; <b>Femi Fani-Kayode APC evil corrupt monster</b><br>
+    <b>First click on a video → THEN column. Second click → NOW column.</b>
+  </div>
+  <div class="search-row">
+    <input type="text" id="q" placeholder="Type keywords..." onkeydown="if(event.key==='Enter')doSearch()"/>
+    <button class="btn-red" onclick="doSearch()" id="sbtn">🔍 Search</button>
+  </div>
+  <div id="s-stat" class="status"></div>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="card">
+  <h2><div class="num">2</div> Select contradiction — click one sentence from each column</h2>
+  <div class="two-col">
+    <div>
+      <div class="col-header col-then">📅 THEN — older statement</div>
+      <div class="col-title" id="title-a">Click a video above to load transcript here</div>
+      <div class="sent-list" id="list-a"><div class="empty">Search and click a video</div></div>
+      <div class="picked-display picked-a-display" id="picked-a"></div>
+    </div>
+    <div>
+      <div class="col-header col-now">📅 NOW — contradicting statement</div>
+      <div class="col-title" id="title-b">Click a second video to load transcript here</div>
+      <div class="sent-list" id="list-b"><div class="empty">Click a second video</div></div>
+      <div class="picked-display picked-b-display" id="picked-b"></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+    <button class="btn-red" id="auto-btn" onclick="autoFind()" disabled>🤖 Auto-Find Contradiction</button>
+    <button class="btn-green" id="build-btn" onclick="buildReel()" disabled>🎬 Build Reel</button>
+  </div>
+  <div id="b-stat" class="status"></div>
+</div>
+<div class="card" id="step3" style="display:none">
+  <h2><div class="num">3</div> Preview &amp; Publish</h2>
+  <div class="reel-wrap">
+    <video id="rvideo" controls></video>
+    <div style="font-size:13px;color:#888;margin:6px 0" id="rinfo"></div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn-green" onclick="publishReel()">📤 Publish to Telegram</button>
+      <button class="btn-gray" onclick="dlReel()">⬇️ Download</button>
+    </div>
+  </div>
+  <div id="p-stat" class="status"></div>
+</div>
+</div>
+<script>
+const API='http://localhost:8000';
+let clickCount=0,selA=null,selB=null,reelId=null,reelPath=null,allStmts=[];
+
+async function checkAPI(){
+  try{const r=await fetch(API+'/');if(r.ok){ss('api-status','🟢 Connected','#5dbb6f')}}
+  catch{ss('api-status','🔴 Offline','#e05252')}
+}
+function ss(id,txt,col){const el=document.getElementById(id);el.textContent=txt;if(col)el.style.color=col}
+
+async function doSearch(){
+  const q=document.getElementById('q').value.trim();
+  if(!q){alert('Type keywords first');return}
+  const btn=document.getElementById('sbtn');
+  btn.innerHTML='<span class="spin"></span>';btn.disabled=true;
+  stat('s-stat','🔍 Searching...','info');
+  document.getElementById('grid').innerHTML='';
+  // Reset click counter when new search done
+  clickCount=0;
+  try{
+    const r=await fetch(API+'/search?q='+encodeURIComponent(q)+'&max_results=12');
+    const d=await r.json();
+    if(!d.results||!d.results.length){stat('s-stat','⚠️ No results. Try different keywords.','err');return}
+    stat('s-stat','✅ Found '+d.count+' videos.\n👆 Click a video to load its transcript.\nFirst click → THEN (left). Second click → NOW (right).','ok');
+    renderGrid(d.results);
+  }catch(e){stat('s-stat','❌ '+e.message,'err')}
+  finally{btn.innerHTML='🔍 Search';btn.disabled=false}
+}
+
+function renderGrid(videos){
+  const g=document.getElementById('grid');g.innerHTML='';
+  videos.forEach(v=>{
+    const c=document.createElement('div');c.className='vcard';
+    c.innerHTML='<img src="'+v.thumbnail+'" onerror="this.src=\'https://img.youtube.com/vi/'+v.video_id+'/mqdefault.jpg\'">'+
+      '<div class="vcard-body"><div class="vcard-title">'+esc(v.title)+'</div>'+
+      '<div class="vcard-meta"><span>'+esc(v.uploader)+'</span><span>'+v.duration_str+'</span>'+
+      (v.trust_score>=0.80?'<span class="tag tag-news">✓ News</span>':'')+
+      (v.is_short?'<span class="tag tag-short">Short</span>':'')+
+      '</div></div>';
+    c.onclick=()=>loadVideo(v,c);
+    g.appendChild(c);
+  });
+}
+
+async function loadVideo(video,card){
+  const slot=clickCount===0?'a':'b';
+  clickCount=Math.min(clickCount+1,2);
+  card.classList.add('busy');
+  card.innerHTML+='<div class="loading-bar"></div>';
+  const titleEl=document.getElementById('title-'+slot);
+  const listEl=document.getElementById('list-'+slot);
+  titleEl.textContent='⏳ Transcribing: '+video.title.substring(0,60)+'...';
+  listEl.innerHTML='<div class="empty"><span class="spin"></span><br><br>Downloading & transcribing...<br>1–3 minutes.</div>';
+  stat('s-stat','⏳ Transcribing "'+video.title.substring(0,60)+'"...\nLoading into '+(slot==='a'?'THEN':'NOW')+' column.','info');
+  const q=document.getElementById('q').value.trim();
+  const stopwords=['about','and','the','for','on','in','of','to','with','vs','versus'];
+const entityWords=q.split(' ').filter(w=>!stopwords.includes(w.toLowerCase())).slice(0,2);
+const entity=entityWords.join(' ');
+  try{
+    const ingestR=await fetch(API+'/ingest',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({entity:entity,url:video.url})});
+    const ingestD=await ingestR.json();
+    const saved=ingestD.statements_saved||0;
+    if(saved===0){
+      titleEl.textContent='❌ No speech in: '+video.title.substring(0,50);
+      listEl.innerHTML='<div class="empty">No statements found. Try another video.</div>';
+      stat('s-stat','⚠️ No speech found. Click a different video.','err');
+      clickCount=Math.max(0,clickCount-1);return;
+    }
+    const stmtsR=await fetch(API+'/statements?entity='+encodeURIComponent(entity)+'&limit=500');
+    const stmtsAll=await stmtsR.json();
+    allStmts=stmtsAll;
+    const thisVideo=stmtsAll.filter(s=>
+      (s.source_url&&s.source_url.includes(video.video_id))||
+      (s.video_path&&s.video_path.includes(video.video_id)));
+    const toShow=thisVideo.length>0?thisVideo:stmtsAll.slice(-Math.min(saved,stmtsAll.length));
+    titleEl.textContent=(slot==='a'?'📅 THEN: ':'📅 NOW: ')+video.title.substring(0,60);
+    renderSentences(slot,toShow);
+    document.getElementById('auto-btn').disabled=false;
+    stat('s-stat','✅ '+toShow.length+' statements from:\n"'+video.title.substring(0,60)+'"\n\n'+(slot==='a'?'Now search for another video and click it to load the NOW column (right).':'Both columns loaded! Select sentences and click Build Reel.'),'ok');
+  }catch(e){
+    titleEl.textContent='❌ Error: '+video.title.substring(0,50);
+    listEl.innerHTML='<div class="empty">❌ '+e.message+'</div>';
+    stat('s-stat','❌ '+e.message,'err');
+    clickCount=Math.max(0,clickCount-1);
+  }finally{card.classList.remove('busy')}
+}
+
+function renderSentences(slot,stmts){
+  const listEl=document.getElementById('list-'+slot);
+  listEl.innerHTML='';
+  if(!stmts||!stmts.length){listEl.innerHTML='<div class="empty">No statements found</div>';return}
+  stmts.forEach(s=>{
+    const ts=s.video_timestamp!=null?Math.floor(s.video_timestamp/60)+':'+String(Math.floor(s.video_timestamp%60)).padStart(2,'0'):'--:--';
+    const el=document.createElement('div');el.className='sent';
+    el.innerHTML='<span class="ts">'+ts+'</span><span class="tx">'+esc(s.text)+'</span>';
+    el.onclick=()=>pickSentence(slot,el,s);
+    listEl.appendChild(el);
+  });
+}
+
+function pickSentence(slot,el,stmt){
+  document.querySelectorAll('#list-'+slot+' .sent').forEach(e=>e.classList.remove('picked-a','picked-b'));
+  el.classList.add('picked-'+slot);
+  const dispEl=document.getElementById('picked-'+slot);
+  dispEl.style.display='block';
+  dispEl.textContent='"'+stmt.text+'"';
+  const data={id:stmt.id,text:stmt.text,entity:stmt.entity,video_path:stmt.video_path,
+    video_timestamp:stmt.video_timestamp,timestamp_end:stmt.video_timestamp_end,
+    date:stmt.timestamp?stmt.timestamp.substring(0,4):'',slot};
+  if(slot==='a')selA=data;else selB=data;
+  document.getElementById('build-btn').disabled=!(selA&&selB);
+}
+
+async function autoFind(){
+  if(!allStmts.length){stat('b-stat','⚠️ Load videos first.','err');return}
+  stat('b-stat','🤖 AI searching for contradictions...','info');
+  document.getElementById('auto-btn').disabled=true;
+  try{
+    const pivot=allStmts.find(s=>s.video_timestamp!=null)||allStmts[0];
+    const entity=pivot.entity||document.getElementById('q').value.split(' ').slice(0,2).join(' ');
+    const r=await fetch(API+'/find_contradictions',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({statement_id:pivot.id,statement_text:pivot.text,entity})});
+    const d=await r.json();
+    if(d.contradictions&&d.contradictions.length){
+      const best=d.contradictions[0];
+      selA={id:pivot.id,text:pivot.text,entity:pivot.entity,video_path:pivot.video_path,video_timestamp:pivot.video_timestamp,timestamp_end:pivot.video_timestamp_end,date:pivot.timestamp?pivot.timestamp.substring(0,4):''};
+      selB={id:best.id||null,text:best.text,entity,video_path:best.video_path,video_timestamp:best.video_timestamp,timestamp_end:null,date:best.date||''};
+      document.getElementById('picked-a').style.display='block';document.getElementById('picked-a').textContent='"'+pivot.text.substring(0,120)+'"';
+      document.getElementById('picked-b').style.display='block';document.getElementById('picked-b').textContent='"'+best.text.substring(0,120)+'"';
+      document.getElementById('build-btn').disabled=false;
+      stat('b-stat','✅ Contradiction found ('+best.confidence+'%)!\nTHEN: "'+pivot.text.substring(0,100)+'"\nNOW: "'+best.text.substring(0,100)+'"\n\nClick Build Reel.','ok');
+    }else{stat('b-stat','⚠️ No contradiction found. Select sentences manually.','err')}
+  }catch(e){stat('b-stat','❌ '+e.message,'err')}
+  finally{document.getElementById('auto-btn').disabled=false}
+}
+
+async function buildReel(){
+  if(!selA||!selB)return;
+  const entity=selA.entity||selB.entity||document.getElementById('q').value.split(' ').slice(0,2).join(' ')||'politician';
+  stat('b-stat','🎬 Building reel...','info');
+  document.getElementById('build-btn').disabled=true;
+  try{
+    const r=await fetch(API+'/build_reel',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({stmt_a:selA,stmt_b:selB,entity})});
+    const d=await r.json();
+    if(d.reel_path||d.filename){
+      reelId=d.reel_id;reelPath=d.reel_path;
+      document.getElementById('rvideo').src=API+'/media/'+d.filename;
+      document.getElementById('rinfo').textContent=d.size_kb+' KB';
+      document.getElementById('step3').style.display='block';
+      document.getElementById('step3').scrollIntoView({behavior:'smooth'});
+      stat('b-stat','✅ Reel ready! Preview below.','ok');
+    }else{stat('b-stat','❌ '+(d.detail||d.error||'Build failed'),'err')}
+  }catch(e){stat('b-stat','❌ '+e.message,'err')}
+  finally{document.getElementById('build-btn').disabled=false}
+}
+
+async function publishReel(){
+  stat('p-stat','📤 Publishing...','info');
+  try{
+    const ep=reelId?API+'/publish/telegram/'+reelId:API+'/publish_file';
+    const body=reelId?null:JSON.stringify({filename:reelPath?reelPath.split('/').pop():''});
+    const r=await fetch(ep,{method:'POST',headers:body?{'Content-Type':'application/json'}:{},body});
+    const d=await r.json();
+    if(d.status==='success')stat('p-stat','✅ Published! message_id='+d.message_id,'ok');
+    else stat('p-stat','❌ '+(d.reason||d.description||JSON.stringify(d)),'err');
+  }catch(e){stat('p-stat','❌ '+e.message,'err')}
+}
+
+function dlReel(){if(!reelPath)return;const a=document.createElement('a');a.href=API+'/media/'+reelPath.split('/').pop();a.download=reelPath.split('/').pop();a.click()}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function stat(id,msg,type){const el=document.getElementById(id);if(!msg){el.className='status';el.textContent='';return}el.textContent=msg;el.className='status '+type}
+
+checkAPI();
+</script>
+</body>
+</html>

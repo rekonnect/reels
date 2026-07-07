@@ -1,0 +1,217 @@
+"""
+models.py  –  SQLAlchemy ORM models for the Reels backend.
+
+CHANGES vs original:
+  Statement:
+    + video_path       (String 512, nullable)  — path to the source video file
+    + video_timestamp  (Float, nullable)        — seconds into the video where
+                                                  this statement starts
+    + person_name      (String 255, nullable)   — alias for `entity`, kept for
+                                                  compatibility with detection code
+  Contradiction:
+    + nli_score        (Float, nullable)        — raw NLI contradiction score 0-1
+    + llm_verdict      (String 50, nullable)    — "CONTRADICTION" / "NOT_CONTRADICTION"
+    + llm_confidence   (Float, nullable)        — LLM confidence 0-1
+    + llm_explanation  (Text, nullable)         — LLM explanation text
+    + composite_score  (Float, nullable)        — weighted hybrid score
+    + status           (String 50)             — "pending" / "approved" / "rejected"
+
+All original columns and relationships are preserved exactly.
+New columns are nullable so existing DB rows are unaffected.
+"""
+
+from sqlalchemy import Column, func, Integer, String, Text, DateTime, Float, ForeignKey, Boolean, func, JSON
+from sqlalchemy.orm import relationship
+
+from .db import Base
+
+# Explicit import to avoid string-based relationship resolution
+try:
+    from .claim_extraction.models import Position
+except ImportError:
+    # Position model may not be available in all environments
+    Position = None
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+class Statement(Base):
+    """A transcribed statement made by a political figure."""
+
+    __tablename__ = "statements"
+
+    id               = Column(Integer, primary_key=True)
+    entity           = Column(String(255), nullable=False)      # e.g. "Bola Tinubu"
+    text             = Column(Text, nullable=False)              # transcribed sentence
+    source_url       = Column(String(512))                       # URL of the original video
+
+    # ── NEW: video clip location ──────────────────────────────────────────────
+    video_path       = Column(String(512), nullable=True)       # path to the source video file
+    video_timestamp        = Column(Float,       nullable=True)    # clip start (seconds)
+    video_timestamp_end    = Column(Float,       nullable=True)    # clip end (seconds)
+    # ── ASR & Diarization confidence scores ────────────────────────────────────────
+    asr_confidence         = Column(Float,       nullable=True)    # Whisper confidence (0‑1)
+    diarization_confidence = Column(Float,       nullable=True)    # Diarization confidence (0‑1)
+
+    # ── timestamp of when statement was recorded ──────────────────────────────
+    timestamp        = Column(DateTime, server_default=func.now(), nullable=False)
+
+    # ── NEW: Investigation relationship (Phase 15) ────────────────────────────
+    investigation_id = Column(Integer, ForeignKey("investigations.id"), nullable=True)
+    source_platform = Column(String(50), nullable=True)       # youtube, twitter, etc.
+    source_channel = Column(String(255), nullable=True)      # e.g., "Channels Television"
+    source_trust_score = Column(Float, nullable=True)       # 0-1 credibility score
+    acquisition_method = Column(String(50), nullable=True)   # manual, automated, api
+    acquisition_timestamp = Column(DateTime, nullable=True) # when acquired
+    automated_tags = Column(JSON, nullable=True)            # ["politics", "2023", "promise"]
+    is_approved_for_findings = Column(Boolean, default=False) # editorial approval
+
+    # ── convenience alias used by detection code ──────────────────────────────
+    @property
+    def person_name(self) -> str:
+        """Alias for `entity` — used by the hybrid detection pipeline."""
+        return self.entity
+
+    # ── relationships ──────────────────────────────────────────────────────────
+    contradictions = relationship(
+        "Contradiction",
+        back_populates="original",
+        foreign_keys="Contradiction.original_id",
+        cascade="all, delete-orphan",
+    )
+    contradicted_by = relationship(
+        "Contradiction",
+        back_populates="contradict",
+        foreign_keys="Contradiction.contradict_id",
+        cascade="all, delete-orphan",
+    )
+    reels_as_original = relationship(
+        "Reel",
+        back_populates="original_statement",
+        foreign_keys="Reel.original_id",
+        cascade="all, delete-orphan",
+    )
+    reels_as_contradiction = relationship(
+        "Reel",
+        back_populates="contradiction_statement",
+        foreign_keys="Reel.contradiction_id",
+        cascade="all, delete-orphan",
+    )
+
+    # ── relationship to structured positions (Phase 3) ────────────────────────
+    positions = relationship(
+        Position if Position else "Position",
+        back_populates="statement",
+        cascade="all, delete-orphan",
+    )
+
+    def __repr__(self):
+        return (
+            f"<Statement id={self.id} entity={self.entity!r} "
+            f"ts={self.video_timestamp} text={self.text[:40]!r}>"
+        )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+class Contradiction(Base):
+    """A detected contradiction between two Statements."""
+
+    __tablename__ = "contradictions"
+
+    id                  = Column(Integer, primary_key=True)
+    original_id         = Column(Integer, ForeignKey("statements.id"), nullable=False)
+    contradict_id       = Column(Integer, ForeignKey("statements.id"), nullable=False)
+    confidence          = Column(Integer, nullable=False)        # 0-100 composite confidence
+    explanation         = Column(Text)
+    contradiction_type  = Column(String, nullable=True)
+    created_at          = Column(DateTime, server_default=func.now(), nullable=False)
+
+    # ── NEW: pipeline stage scores ─────────────────────────────────────────────
+    nli_score           = Column(Float,   nullable=True)         # Stage 2 NLI score 0-1
+    llm_verdict         = Column(String(50), nullable=True)      # Stage 3 LLM verdict string
+    llm_confidence      = Column(Float,   nullable=True)         # Stage 3 LLM confidence 0-1
+    llm_explanation     = Column(Text,    nullable=True)         # Stage 3 LLM explanation
+    composite_score     = Column(Float,   nullable=True)         # weighted hybrid score 0-1
+
+    # ── NEW: admin workflow status ─────────────────────────────────────────────
+    status              = Column(String(50), server_default="pending", nullable=False)
+    # status values: "pending" | "approved" | "rejected"
+
+    # ── relationships ──────────────────────────────────────────────────────────
+    original = relationship(
+        "Statement",
+        foreign_keys=[original_id],
+        back_populates="contradictions",
+    )
+    contradict = relationship(
+        "Statement",
+        foreign_keys=[contradict_id],
+        back_populates="contradicted_by",
+    )
+
+    def __repr__(self):
+        return (
+            f"<Contradiction id={self.id} conf={self.confidence} "
+            f"status={self.status!r} type={self.contradiction_type!r}>"
+        )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+class Reel(Base):
+    """A generated video reel for a contradiction pair."""
+
+    __tablename__ = "reels"
+
+    id               = Column(Integer, primary_key=True)
+    original_id      = Column(Integer, ForeignKey("statements.id"), nullable=False)
+    contradiction_id = Column(Integer, ForeignKey("statements.id"), nullable=False)
+    video_path       = Column(String(512), nullable=False)       # path to generated .mp4
+    created_at       = Column(DateTime, server_default=func.now(), nullable=False)
+    approved         = Column(Boolean, default=False, nullable=False)
+
+    # ── relationships ──────────────────────────────────────────────────────────
+    original_statement = relationship(
+        "Statement",
+        foreign_keys=[original_id],
+        back_populates="reels_as_original",
+    )
+    contradiction_statement = relationship(
+        "Statement",
+        foreign_keys=[contradiction_id],
+        back_populates="reels_as_contradiction",
+    )
+
+    def __repr__(self):
+        return (
+            f"<Reel id={self.id} approved={self.approved} "
+            f"path={self.video_path!r}>"
+        )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+class PublishJob(Base):
+    """A queued or completed social-media publish job for a Reel."""
+
+    __tablename__ = "publish_jobs"
+
+    id           = Column(Integer, primary_key=True)
+    reel_id      = Column(Integer, ForeignKey("reels.id"), nullable=False)
+    platform     = Column(String(50), nullable=False)             # "telegram", "tiktok", etc.
+    status       = Column(String(50), server_default="pending", nullable=False)
+    created_at   = Column(DateTime, server_default=func.now(), nullable=False)
+    completed_at = Column(DateTime, nullable=True)
+
+    reel = relationship("Reel", back_populates="publish_jobs")
+
+    def __repr__(self):
+        return (
+            f"<PublishJob id={self.id} platform={self.platform!r} "
+            f"status={self.status!r}>"
+        )
+
+
+# Keep the back-reference on Reel (avoids circular definition in the class body)
+Reel.publish_jobs = relationship(
+    "PublishJob",
+    back_populates="reel",
+    cascade="all, delete-orphan",
+)
